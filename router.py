@@ -162,9 +162,9 @@ MODEL_ARGS = {
     ),
     "gemma-4-26b-a4b-ud-iq4_xs": (
         # Evaluado con proyector, un slot, contexto 65K y KV Q8. MoE de 30
-        # capas: expertos en CPU como los 35B-A3B; sin medir aun cuantas
-        # capas de expertos caben en la VRAM.
-        "--host 0.0.0.0 --port 8080 -ngl 99 --n-cpu-moe 30 -ub 512 -c 65536 "
+        # capas; con mmproj, --n-cpu-moe 24 = 7281 MiB de VRAM sin desbordar
+        # a GTT. <=20 desborda (2026-11-08, docs/evidence/2026-11-08-gemma4-ncmoe-fit.txt).
+        "--host 0.0.0.0 --port 8080 -ngl 99 --n-cpu-moe 24 -ub 512 -c 65536 "
         "--parallel 1 --threads 6 --cache-type-k q8_0 --cache-type-v q8_0 -fa on "
     ),
 }

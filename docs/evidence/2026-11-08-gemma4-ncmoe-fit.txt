@@ -1,0 +1,10 @@
+# Gemma 4 26B-A4B UD-IQ4_XS + mmproj, -ngl 99 -ub 512 -c 65536 --parallel 1 --threads 6 KV q8_0 -fa on
+# Host venator (RX 580 8 GB), llama-server parado; prompt ~10,5 K tokens, 200 de salida. scripts/bench-spec/gemma4_ncmoe_run.sh
+INICIO 09:14:17 avail=14800MiB gpu=5MiB gtt=6238MiB
+sin llama-server: avail=21513MiB gpu=5MiB gtt=11MiB
+ncmoe=30 VRAM=5037MiB gtt=90MiB carga=28s minAvail=20850MiB entrada=10488tok lectura=99.9tok/s salida=200tok escritura=16.0tok/s
+ncmoe=24 VRAM=7281MiB gtt=90MiB carga=5s minAvail=21057MiB entrada=10488tok lectura=106.3tok/s salida=200tok escritura=15.8tok/s
+ncmoe=20 VRAM=7642MiB gtt=1113MiB carga=7s minAvail=20018MiB entrada=10488tok lectura=109.8tok/s salida=200tok escritura=18.4tok/s
+ncmoe=18 VRAM=8180MiB gtt=1264MiB carga=7s minAvail=19709MiB entrada=10488tok lectura=56.9tok/s salida=200tok escritura=19.1tok/s
+ncmoe=16 VRAM=8169MiB gtt=1969MiB carga=7s minAvail=19096MiB entrada=10488tok lectura=49.4tok/s salida=200tok escritura=15.5tok/s
+FIN 09:28:27 RESTAURADO avail=21411MiB
