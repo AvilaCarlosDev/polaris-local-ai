@@ -41,7 +41,7 @@ still a very common card — is out of scope for it.
 
 This stack does not care. It runs over **Vulkan through Mesa's RADV driver**,
 which supports Polaris perfectly, and leans on **32 GB of system RAM** for the
-models that do not fit in 8 GB of VRAM. The result: five text/vision models —
+models that do not fit in 8 GB of VRAM. The result: seven text/vision models —
 up to two 35 B MoE models with 3 B active — and two image models, all reachable
 through a single OpenAI-compatible endpoint.
 
@@ -49,10 +49,10 @@ through a single OpenAI-compatible endpoint.
 
 | | |
 |---|---|
-| **Text** | 4 models, from a 1.5 B coder up to Qwen3.6-35B-A3B and Ornith 1.5 35B-A3B (MoE, 3 B active), swapped on demand |
-| **Vision** | Qwen2.5-VL 3 B with its mmproj projector |
+| **Text** | 6 model families, including Qwen3.5 9B and Gemma 4 26B-A4B, swapped on demand |
+| **Vision** | Qwen2.5-VL 3 B, Qwen3.5 9 B and Gemma 4 with their mmproj projectors |
 | **Images** | SD 3.5 Medium and SD 1.5 through stable-diffusion.cpp, loaded on demand and released before text resumes |
-| **API** | One OpenAI-compatible endpoint, one API key, 7 text/vision ids + image generation |
+| **API** | One OpenAI-compatible endpoint, one API key, 9 text/vision ids + image generation |
 | **Selector** | `ia-models` lists every id the router serves, grouped by category |
 | **Agent** | Backend engine for OpenCode and Hermes Agent, scored on a hidden-grader task matrix |
 | **Footprint** | Runs in a Debian LXC on a Proxmox host, or on bare metal |

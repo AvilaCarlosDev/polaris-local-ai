@@ -54,6 +54,10 @@ def _load_api_key():
 API_KEY = _load_api_key()
 M = "/opt/ia/models"
 MMPROJ = f"{M}/mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf"
+MODEL_PROJECTORS = {
+    "qwen3.5-9b-q4_k_m": "/var/cache/ai/models/eval-20261107/qwen35-mmproj.gguf",
+    "gemma-4-26b-a4b-ud-iq4_xs": "/var/cache/ai/models/eval-20261107/gemma4-mmproj.gguf",
+}
 CTX = "65536"
 BIN = "/opt/llama.cpp/build/bin/llama-server"
 # Estado persistente en /var/lib y no en /run: si el router se reinicia
@@ -77,6 +81,8 @@ MODELS = {
     "qwen3.6-35b-a3b-ud-iq4_xs": "/var/cache/ai/models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
     "qwen3.6-35b-a3b-ud-iq4_xs-ngram": "/var/cache/ai/models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
     "ornith-1.5-35b-a3b-ad-iq4_xs": "/var/cache/ai/models/Ornith-1.5-35B-A3B-AD-IQ4_XS-IQ3_S.gguf",
+    "qwen3.5-9b-q4_k_m": "/var/cache/ai/models/eval-20261107/qwen35-9b.gguf",
+    "gemma-4-26b-a4b-ud-iq4_xs": "/var/cache/ai/models/eval-20261107/gemma4-26b.gguf",
 }
 # general y code apuntaban a los Qwen2.5 7B (borrados 2026-10-26); se mantienen
 # los nombres para no romper clientes viejos.
@@ -84,7 +90,9 @@ ALIASES = {"fast": "qwen2.5-coder-1.5b-instruct-q4_k_m",
            "code": "qwen3.6-35b-a3b-ud-iq4_xs",
            "vision": "qwen2.5-vl-3b-instruct-q4_k_m",
            "general": "ornith-1.5-9b-q4_k_m",
-           "ornith": "ornith-1.5-9b-q4_k_m"}
+           "ornith": "ornith-1.5-9b-q4_k_m",
+           "qwen35": "qwen3.5-9b-q4_k_m",
+           "gemma4": "gemma-4-26b-a4b-ud-iq4_xs"}
 
 # Selector por categoria. Un modelo cae en UNA sola: es lo que el usuario ve
 # primero, asi que la categoria no puede ser ambigua. Orden = orden de salida.
@@ -97,6 +105,8 @@ CATEGORY_OF = {
     "qwen3.6-35b-a3b-ud-iq4_xs": "multitarea",
     "qwen3.6-35b-a3b-ud-iq4_xs-ngram": "multitarea",
     "ornith-1.5-35b-a3b-ad-iq4_xs": "multitarea",
+    "qwen3.5-9b-q4_k_m": "multitarea",
+    "gemma-4-26b-a4b-ud-iq4_xs": "multitarea",
 }
 # Audio no pasa por el router: whisper-server vive en su propio puerto y expone
 # /inference (no la ruta OpenAI /v1/audio/transcriptions, que da 404 en esta
@@ -143,6 +153,16 @@ MODEL_ARGS = {
         "--host 0.0.0.0 --port 8080 -ngl 99 --n-cpu-moe 30 -ub 2048 "
         "-c 65536 --parallel 1 --threads 6 "
         "--cache-type-k q8_0 --cache-type-v q8_0 --cache-reuse 4096 "
+    ),
+    "qwen3.5-9b-q4_k_m": (
+        # Evaluado con proyector, un slot, contexto 65K y KV F16.
+        "--host 0.0.0.0 --port 8080 -ngl 99 -ub 512 -c 65536 "
+        "--parallel 1 --threads 6 --cache-type-k f16 --cache-type-v f16 -fa on "
+    ),
+    "gemma-4-26b-a4b-ud-iq4_xs": (
+        # Evaluado con proyector, un slot, contexto 65K y KV Q8.
+        "--host 0.0.0.0 --port 8080 -ngl 99 -ub 512 -c 65536 "
+        "--parallel 1 --threads 6 --cache-type-k q8_0 --cache-type-v q8_0 -fa on "
     ),
 }
 
@@ -453,7 +473,8 @@ def server_flags(model):
     """Flags de llama-server para `model`, sin -m ni la key.
 
     Separado de load() para testearlo sin systemd."""
-    extra = f"--mmproj {MMPROJ} " if "vl" in model else ""
+    projector = MODEL_PROJECTORS.get(model, MMPROJ if "vl" in model else None)
+    extra = f"--mmproj {projector} " if projector else ""
     # --parallel 1: con el default (4 slots) las 65.536 celdas de KV se
     # comparten, y un request lateral (el resumen de compresion) desalojaba la
     # conversacion: "failed to find 55298 available cells", 55K tokens
