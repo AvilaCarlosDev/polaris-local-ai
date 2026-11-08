@@ -28,7 +28,8 @@ def test_model_args_reference_known_models():
 
 def test_image_defaults_are_valid():
     assert router.IMG_DEFAULT in router.IMG_MODELS
-    assert {"sd15", "sd35"} <= set(router.IMG_IDS)
+    assert "sd35" in router.IMG_IDS
+    assert "sd15" not in router.IMG_MODELS
 
 
 def test_image_units_exist_in_repo():
@@ -67,7 +68,7 @@ def test_models_payload_marks_the_loaded_model():
 def test_models_payload_keeps_legacy_image_alias():
     payload = router.models_payload(now="ornith-1.5-9b-q4_k_m", active={})
     ids = {e["id"] for e in payload["data"]}
-    assert {"imagen", "sd35", "sd15", router.AUDIO_ID} <= ids
+    assert {"imagen", "sd35", router.AUDIO_ID} <= ids
 
 
 def test_models_payload_orders_by_category():

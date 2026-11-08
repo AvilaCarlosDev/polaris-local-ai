@@ -174,7 +174,7 @@ MODEL_ARGS = {
 # timeout duro de 60s para ejecutar tools (y el `timeout` de la config solo
 # aplica al descubrimiento). Por HTTP el techo es el del provider: 300s.
 IMG_IDS = {"imagen", "image", "sd", "stable-diffusion", "stable_diffusion",
-           "sd15", "sd1.5", "sd35", "sd3.5"}
+           "sd35", "sd3.5"}
 IMG_DEFAULT = "sd35"
 IMG_DIR = "/opt/ia/images"
 SD = "http://127.0.0.1:8082"
@@ -187,17 +187,10 @@ _load_lock = threading.RLock()
 _img_cache = {}
 IMG_CACHE_TTL = 300
 
-# Negative prompt por defecto: este checkpoint (sd15-Q5_1) sesga fuerte a
-# rojo/violeta si no se lo frena. Si el prompt ya trae sd_cpp_extra_args,
-# se respeta el del usuario y NO se agrega este.
-DEFAULT_NEGATIVE = "red, magenta, pink, violet, purple, neon, oversaturated, warm colors"
-
-# Dos checkpoints vivos: el usuario elige con el campo "model" del request.
-# Solo uno puede correr a la vez (ambos bindean 8082 y se pelean por la VRAM),
-# por eso hay dos unit files y sd_ensure() arma el cambio.
+# Un solo checkpoint: SD 1.5 se retiro el 2026-11-08 (su GGUF ya no esta en el
+# servidor). "neg" es el negative prompt por defecto de cada checkpoint.
 IMG_MODELS = {
-    "sd15": {"unit": "sd-server-sd15.service", "neg": DEFAULT_NEGATIVE},
-    "sd35": {"unit": "sd-server.service",     "neg": ""},
+    "sd35": {"unit": "sd-server.service", "neg": ""},
 }
 
 
@@ -207,8 +200,6 @@ def img_model(name):
     if not name:
         return IMG_DEFAULT
     k = name.strip().lower()
-    if k in ("sd15", "sd1.5", "sd-15", "sd 1.5", "imagen-sd15"):
-        return "sd15"
     if k in ("sd35", "sd3.5", "sd-35", "sd 3.5", "imagen-sd35"):
         return "sd35"
     return IMG_DEFAULT
@@ -576,7 +567,7 @@ def models_payload(now=None, active=None):
                         "category": "imagen"})
     # Alias legacy: clientes viejos siguen pidiendo "imagen" sin aclarar cual.
     entries.append({"id": "imagen", "object": "model", "owned_by": "ia-local",
-                    "created": 0, "root": "stable-diffusion-1.5",
+                    "created": 0, "root": "stable-diffusion-sd35",
                     "loaded": active.get(IMG_MODELS[IMG_DEFAULT]["unit"]) == "active",
                     "category": "imagen"})
     # El audio se anuncia solo si whisper esta instalado: un id sin backend

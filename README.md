@@ -51,7 +51,7 @@ through a single OpenAI-compatible endpoint.
 |---|---|
 | **Text** | 6 model families, including Qwen3.5 9B and Gemma 4 26B-A4B, swapped on demand |
 | **Vision** | Qwen2.5-VL 3 B, Qwen3.5 9 B and Gemma 4 with their mmproj projectors |
-| **Images** | SD 3.5 Medium and SD 1.5 through stable-diffusion.cpp, loaded on demand and released before text resumes |
+| **Images** | SD 3.5 Medium through stable-diffusion.cpp, loaded on demand and released before text resumes |
 | **API** | One OpenAI-compatible endpoint, one API key, 9 text/vision ids + image generation |
 | **Selector** | `ia-models` lists every id the router serves, grouped by category |
 | **Agent** | Backend engine for OpenCode and Hermes Agent, scored on a hidden-grader task matrix |
@@ -97,7 +97,7 @@ with the old Qwen3-30B setup to **244 s, 23/23 tests passing**.
 18,231 tokens by trimming client-side skills and tools.
 
 **Images:** SD 3.5 Medium at 512² for drafts (61–74 s) and 768² for finals
-(135 s). SD 1.5 is faster (33 s) but has a strong red/magenta cast.
+(135 s). SD 1.5 was retired on 2026-11-08.
 
 Qwen2.5 7B, Qwen2.5 Coder 7B and Qwen3-30B-A3B were removed on 2026-10-26;
 the `general` and `code` aliases now point at Ornith 9B and Qwen3.6, so old
@@ -175,7 +175,7 @@ ia-models --json        # raw list for scripts
 | `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (and a `-nothink` variant) | chat, summaries, code |
 | `vision` | Qwen2.5-VL 3 B | the job involves an image |
 | `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (and an `-ngram` variant), 3 B active | agent work, long prompts, code edits |
-| `imagen` | SD 3.5 Medium, SD 1.5 | you want a picture |
+| `imagen` | SD 3.5 Medium | you want a picture |
 | `audio` | whisper medium | transcription — its own service, listed only when installed |
 
 The categories come from the endpoint itself (`GET /v1/models`), so the list

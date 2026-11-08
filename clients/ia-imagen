@@ -4,8 +4,7 @@
 # que depender de abrir una URL ni del filesystem del LXC.
 #
 # Elige el modelo con -m/--model (o IA_MODEL):
-#   ia-imagen "un gato" gato          # SD3.5 Medium (default)
-#   ia-imagen -m sd15 "un gato" gato  # SD 1.5
+#   ia-imagen "un gato" gato          # SD3.5 Medium (unico modelo)
 set -euo pipefail
 
 API="${IA_API:-http://192.0.2.10:8090}"
@@ -31,7 +30,7 @@ while [ $# -ge 1 ]; do
   esac
 done
 
-[ $# -ge 1 ] || { echo "uso: $(basename "$0") [-m sd15|sd35] <prompt> [nombre]" >&2; exit 1; }
+[ $# -ge 1 ] || { echo "uso: $(basename "$0") [-m sd35] <prompt> [nombre]" >&2; exit 1; }
 
 prompt="$1"
 name="${2:-}"

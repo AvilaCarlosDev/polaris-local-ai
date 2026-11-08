@@ -17,7 +17,7 @@ ia-models -c multitarea  # one category
 | `texto` | coder 1.5 B, ornith 9 B, ornith 9 B `-nothink` |
 | `vision` | Qwen2.5-VL 3 B |
 | `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B, Qwen3.6 `-ngram`, Qwen3.5 9B, Gemma 4 26B-A4B |
-| `imagen` | `sd35` (`imagen` alias), `sd15` |
+| `imagen` | `sd35` (`imagen` alias) |
 | `audio` | `whisper-medium` — only listed when whisper is installed |
 
 `GET /v1/models` is the source of truth: the category comes from the endpoint,
@@ -77,19 +77,17 @@ linear-attention models, so the KV cache stays small and long prompts hold up.
 
 | Id | Engine | Notes |
 |---|---|---|
-| `imagen` (a.k.a. `sd35`) | SD 3.5 Medium | default; better prompt adherence, slower |
-| `sd15` | SD 1.5 | faster, benefits from a negative prompt |
+| `imagen` (a.k.a. `sd35`) | SD 3.5 Medium | the only image model; SD 1.5 was retired on 2026-11-08 |
 
-They **share port 8082** and cannot run at once. The router starts the requested
-backend on demand and unloads it before text resumes, so every image request pays
-the backend load (SD 1.5 ≈ 34 s, SD 3.5 ≈ 72 s per 512×512 image including load,
+The router starts the backend on port 8082 on demand and unloads it before text
+resumes, so every image request pays the backend load (SD 3.5 ≈ 72 s per 512×512
+image including load,
 measured in [RELEASE-COMPARISON.md](RELEASE-COMPARISON.md)).
 
 Generate from the CLI:
 
 ```bash
 ia-imagen "a red fox figurine, studio lighting" my-fox        # SD 3.5
-ia-imagen -m sd15 "a red fox figurine, studio lighting" my-fox  # SD 1.5
 ```
 
 Files land in `~/Imagens-IA/` and are also served from
@@ -132,7 +130,6 @@ Each model carries its own licence. Check it before you redistribute.
   qwen2.5-vl-3b-instruct-q4_k_m.gguf 1.8G     Ornith-1.5-9B-Q4_K_M.gguf                5.4G
   qwen2.5-coder-1.5b-…gguf           1.1G     Qwen3.6-35B-A3B-UD-IQ4_XS.gguf          16.5G
   mmproj-Qwen2.5-VL-3B-…gguf         806M     Ornith-1.5-35B-A3B-AD-IQ4_XS-IQ3_S.gguf 16.4G
-  sd15-Q5_1.gguf                     1.6G
   sd3.5_medium-Q5_1.gguf             2.4G
   t5xxl-Q4_0.gguf                    2.6G
   clip_g-Q4_0.gguf / clip_l-Q4_0.gguf 374M / 67M

@@ -52,7 +52,7 @@ present. No weights, no engine, no audio category.
 Put the gguf files where `router.py` expects them:
 
 ```
-/opt/ia/models/        qwen2.5-*, mmproj-*, sd15-*, sd3.5_medium-*, t5xxl-*, clip_*
+/opt/ia/models/        qwen2.5-*, mmproj-*, sd3.5_medium-*, t5xxl-*, clip_*
 /opt/ia/models/        ggml-medium.bin  (audio — optional, see below)
 /var/cache/ai/models/  Ornith-1.5-9B-*, Qwen3.6-35B-A3B-*, Ornith-1.5-35B-A3B-*
 ```
@@ -76,7 +76,7 @@ the placeholder `__IA_API_KEY__`, substituted at install time.
 ```bash
 sudo sed "s|__IA_API_KEY__|$(sudo cat /etc/ia/api-key)|g" \
   systemd/llama-server.service | sudo tee /etc/systemd/system/llama-server.service >/dev/null
-sudo cp systemd/router.service systemd/sd-server.service systemd/sd-server-sd15.service \
+sudo cp systemd/router.service systemd/sd-server.service \
          systemd/whisper-server.service /etc/systemd/system/
 sudo systemctl daemon-reload
 ```
@@ -91,8 +91,7 @@ What each one does:
 |---|---|
 | `llama-server.service` | llama.cpp, one model at a time, port 8080 |
 | `router.service` | OpenAI-compatible router on 8090; swaps models |
-| `sd-server-sd15.service` | SD 1.5, port 8082 |
-| `sd-server.service` | SD 3.5, **also** port 8082 — mutually exclusive |
+| `sd-server.service` | SD 3.5, port 8082 |
 | `whisper-server.service` | transcription on port 8081, CPU only, optional |
 
 The router keeps its state file at `/var/lib/llama-router/model` (persistent:
@@ -109,7 +108,7 @@ want them.
 ```bash
 sudo systemctl enable --now llama-server router
 sudo systemctl enable --now whisper-server   # only if you installed the audio weight
-sudo systemctl disable --now sd-server sd-server-sd15   # the router starts them on demand
+sudo systemctl disable --now sd-server   # the router starts it on demand
 ```
 
 Leave both image units disabled. The router starts the one a request needs and
