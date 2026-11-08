@@ -240,10 +240,17 @@ def sd_ensure(want):
     return False
 
 
+EVAL_UNITS = "polaris-eval-*.service"
+
+
 def stop_image_backends():
     """Release image weights before loading or resuming a text model."""
     subprocess.run(["systemctl", "stop", *[cfg["unit"] for cfg in IMG_MODELS.values()]],
                    capture_output=True, check=True)
+    # Los llama-server de evaluacion (systemd-run --unit polaris-eval-*) quedan
+    # fuera del router: dos 26B a la vez agotaron la RAM y el OOM mato la VM
+    # Windows (2026-11-08). Un patron sin coincidencias devuelve 0.
+    subprocess.run(["systemctl", "stop", EVAL_UNITS], capture_output=True, check=True)
 
 
 def generate_image(prompt, steps=20, width=512, height=512, name=None,

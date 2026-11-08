@@ -136,6 +136,17 @@ def test_cached_text_request_releases_image_backends(monkeypatch):
     assert events == ["stop-images"]
 
 
+def test_backend_release_also_stops_eval_servers(monkeypatch):
+    # Un llama-server de evaluacion (systemd-run polaris-eval-*) sumado al del
+    # router agoto la RAM del host y el OOM mato la VM Windows (2026-11-08).
+    import subprocess
+
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+    router.stop_image_backends()
+    assert ["systemctl", "stop", router.EVAL_UNITS] in calls
+
+
 def test_image_stop_failure_blocks_text_load(monkeypatch):
     import subprocess
 
