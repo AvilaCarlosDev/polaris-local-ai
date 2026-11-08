@@ -116,16 +116,11 @@ def test_state_file_is_persistent():
     assert not router.STATE.startswith("/run/")
 
 
-EVALUATED_FULL_OFFLOAD = {"qwen3.5-9b-q4_k_m", "gemma-4-26b-a4b-ud-iq4_xs"}
-
-
 def test_text_models_allow_memory_autofit():
     for model in router.MODELS:
         flags = router.server_flags(model)
         # Los MoE fijan -ngl 99 y reparten con --n-cpu-moe (medido con -c 65536).
-        # Qwen3.5 y Gemma 4 se evaluaron el 2026-11-07 con -ngl 99 sin reparto;
-        # siguen asi hasta medirlos con --n-cpu-moe.
-        if "--n-cpu-moe" not in flags and model not in EVALUATED_FULL_OFFLOAD:
+        if "--n-cpu-moe" not in flags:
             assert "-ngl" not in flags
         assert "-c 65536" in flags
         assert "--parallel 1" in flags
