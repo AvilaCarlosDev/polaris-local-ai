@@ -5,36 +5,37 @@ that protocol can use it. The setup below is the one actually running: **Hermes
 Agent** driving every model in this repository as its reasoning engine, with
 its own memory served over MCP.
 
-## 1. Point the agent at the router
+## 1. Point the agent at the gateway
 
 `~/.hermes/config.yaml`:
 
 ```yaml
 model:
-  default: ornith-1.5-9b-q4_k_m
-  provider: custom
-  api_key: ${IA_API_KEY}
-  base_url: http://192.0.2.10:8090/v1   # your router
+  default: qwen4-35b-a3b
+  provider: custom:ia-venator
+  base_url: http://<gateway-host>:8096/v1   # ia-gateway, LAN and Tailscale
   api_mode: chat_completions
   context_length: 65536
 ```
 
-`provider: custom` is what makes the agent use your endpoint instead of a
-cloud provider. `context_length` must not exceed the router's `-c` value.
+`provider: custom:<name>` is what makes the agent use your endpoint instead of
+a cloud provider. Hermes enforces a **64K minimum** context window, so every
+backend it may use is served at 65536. The full model catalog, the on-demand
+GPU switch and the per-client setup live in [GATEWAY.md](GATEWAY.md).
 
 ## 2. Keep the key out of the config
 
-`api_key: ${IA_API_KEY}` expands from the environment, so the real value lives
-in `~/.hermes/.env` — never in `config.yaml`, which is the file most likely to
-be copied, diffed or committed:
+`api_key: ${VENATOR_QWEN_API_KEY}` expands from the environment, so the real
+value lives in `~/.hermes/.env` — never in `config.yaml`, which is the file most
+likely to be copied, diffed or committed:
 
 ```bash
-echo 'IA_API_KEY=the-key-from-/etc/ia/api-key' >> ~/.hermes/.env
+echo 'VENATOR_QWEN_API_KEY=the-key-from-/etc/ia-gateway-keys' >> ~/.hermes/.env
 chmod 600 ~/.hermes/.env
 ```
 
-The router accepts the same key from `/etc/ia/api-key` or
-`$IA_API_KEY`; see `router.py::_load_api_key`.
+The gateway accepts one key and injects the per-backend key itself, so the
+agent never needs the embedding server's separate key.
 
 ## 3. Give the agent memory over MCP
 
@@ -98,7 +99,7 @@ do to the agent. They live next to the provider definition:
 ```yaml
 providers:
   venator:
-    api: http://192.0.2.10:8090/v1   # your router, via Tailscale
+    api: http://<router-host>:8090/v1   # your router, via Tailscale
     api_key: ${IA_API_KEY}
     transport: openai_chat
     request_timeout_seconds: 900       # hard ceiling for the whole request
@@ -271,7 +272,7 @@ Anything OpenAI-compatible works unchanged:
 - **Anything with `OPENAI_BASE_URL`** — export it and go:
 
 ```bash
-export OPENAI_BASE_URL=http://192.0.2.10:8090/v1
+export OPENAI_BASE_URL=http://<router-host>:8090/v1
 export OPENAI_API_KEY="$IA_API_KEY"
 ```
 
