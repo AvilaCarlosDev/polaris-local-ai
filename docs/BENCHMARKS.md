@@ -560,3 +560,85 @@ ia-imagen "your prompt" output-name
 
 Re-run on your own hardware and add your numbers — a benchmark nobody can
 reproduce is a marketing claim.
+
+## MTP speculative decoding on Qwen4-35B-A3B (2026-12-11)
+
+The GGUF ships `blk.40.nextn.*` tensors. Without `--spec-type` llama.cpp logs
+them as `unused tensor ... ignoring`; with `--spec-type draft-mtp` it creates a
+draft context against the target model and the warning disappears. Drafting is
+free in disk and VRAM terms: no side model, ~0.7 GiB extra VRAM.
+
+Method: same three prompts per cell, `temperature 0`, `seed 42`, one warm-up
+request first, medians of 3-4 repetitions. Decode in tok/s.
+
+| Workload | Baseline | draft-mtp n=3 | draft-mtp n=2 | draft-mtp n=1 |
+|---|---|---|---|---|
+| code, 400 tok out | 18.8 | 23.1 | **26.6** | 25.2 |
+| code edit, 228 tok out | 18.6 | 21.2 | **24.8** | 23.1 |
+| prose, 400 tok out | 18.7 | 16.7 | **20.0** | 21.3 |
+
+Acceptance rate at n=2: 79.8% code, 73.4% edit, 50.4% prose. At n=1 it rises
+to ~95% but the shorter draft window wins less per verified step.
+
+Context length matters more than n-max:
+
+| Prompt | Output | Baseline | MTP n=2 | Acceptance |
+|---|---|---|---|---|
+| ~3.6k tok | 400 tok | 16.8-17.9 | 17.4-19.3 | 50% |
+| ~11k tok | 400 tok | 16.2-16.9 | 15.5-16.2 | 40% |
+
+At 11k MTP is a wash. The gain lives in the short- and mid-context turns that
+dominate agent tool calls.
+
+**Trap to avoid:** benchmarking with a 1-token answer after a long prompt shows
+0% acceptance and makes MTP look catastrophic (6.2 tok/s vs 12.5). The draft
+never gets a chance to match. Always measure with a realistic output length.
+
+Shipped config: `--spec-type draft-mtp --spec-draft-n-max 2`.
+
+## Strata on gfx803 — 2026-12-14
+
+The same machine, the same tokenizer, the same prompts, a different engine.
+`llama-server` numbers come from its own `print_timing` (`prompt eval time` /
+`eval time`); Strata numbers come from `strata generate` and from the engine's
+own serve log. `temperature 0`, 128 generated tokens, prompts built by
+`strata_tokenizer` from the Qwen4 vocabulary.
+
+| Prompt | Metric | llama.cpp (Swift IQ3_S) | Strata (Swift GSQ-RCO IQ3_S) | Gain |
+|---|---|--:|--:|--:|
+| 1,439 tok, cold | prefill | 16.06 t/s | 158.5 t/s | 9.9× |
+| 1,439 tok | decode | 14.55 t/s | 27.1 t/s | 1.9× |
+| 7,938 tok | prefill | 104.9 t/s | 177.0 t/s (Swift pack: 179.7) | 1.7× |
+| 7,938 tok | decode | 17.86 t/s | 26.9 t/s (Swift pack: 25.7-27.1) | 1.5× |
+| 7,907 tok, CLI (4 chunks) | prefill | — | 193.3 t/s | — |
+
+The cold row is the one that changes how the box feels: llama.cpp spends
+89.6 s getting through a 1.4 K prompt, Strata 9.1 s.
+
+**Prefix reuse through the OpenAI server** (the number that matters for an
+agent). Same 7,938-token prompt sent twice with `--conversation-cache-mib 2048`:
+
+| | prefill | wall |
+|---|---|--:|
+| first request | 44.8 s (177 t/s) | 49 s |
+| repeated request | **99–429 ms** (7,933 of 7,937 tokens reused) | 4–5 s |
+
+In a real Hermes turn at 16 K tokens of context the engine reported
+15,953 of 15,992 tokens reused: **0.84 s of prefill** and 30.2 tok/s decode,
+against the ~180 s per turn this stack used to pay at that size.
+
+**Vision** (elastic CPU tower, BF16 mmproj): a 700×220 PNG invoice transcribed
+exactly in 12.8 s direct and 11-15.4 s through the router (GSQ-RCO and Swift packs).
+
+**What the 33-case agent battery measured** (10 Hermes profiles, one case per
+skill): 32/33 exit 0, median 54 s. Total wall 2,212 s → 3,211 s against the
+2026-12-11 baseline, but that baseline ran with thinking disabled and a warm
+prompt cache; the cases with real context all improved (`investiga-doc`
+293.8 → 173.5 s, `sandbox-escribe` 159.3 → 83.5 s, `harry/paleta` 167.1 →
+39.4 s), and the ones that got slower are the ones that now do the work
+instead of describing it.
+Details and the single failure in [STRATA.md](STRATA.md#9-agent-battery-what-actually-changed-for-the-office).
+
+**Do not compare these rows to the October tables above**: those were taken
+with different models and a smaller context. The only apples-to-apples pair is
+the two columns here, measured back to back on 2026-12-14.
