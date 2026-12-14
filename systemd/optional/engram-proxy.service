@@ -8,8 +8,8 @@ Type=simple
 # OJO: socat NO valida el token. ENGRAM_HTTP_TOKEN solo aplica fuera de
 # loopback y engram esta en loopback -> auth desactivada. La unica barrera
 # es la red: bind a la IP del LXC (nunca 0.0.0.0) + regla nft en el
-# input chain que solo deja pasar desde el host venator (192.0.2.10).
-ExecStart=/usr/bin/socat TCP-LISTEN:7438,bind=192.0.2.10,reuseaddr,fork TCP:127.0.0.1:7437
+# input chain que solo deja pasar desde el host (<lan>).
+ExecStart=/usr/bin/socat TCP-LISTEN:7438,bind=127.0.0.1,reuseaddr,fork TCP:127.0.0.1:7437
 Restart=always
 RestartSec=5
 

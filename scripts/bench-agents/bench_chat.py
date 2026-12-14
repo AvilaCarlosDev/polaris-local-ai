@@ -9,7 +9,7 @@ key = [
     for ln in open(os.path.expanduser("~/.config/ia/secrets.env"))
     if ln.startswith("IA_API_KEY=")
 ][0]
-BASE = "http://192.0.2.10:8090/v1/chat/completions"
+BASE = os.environ.get("IA_API", "http://localhost:8090") + "/v1/chat/completions"
 # Prompt largo tipo OpenCode: contexto de ~7k tokens (el AGENTS.md real repetido) + pregunta de código
 ctx = open(os.path.expanduser("~/.config/opencode/AGENTS.md")).read()
 long_prompt = (

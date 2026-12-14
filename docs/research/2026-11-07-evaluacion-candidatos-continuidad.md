@@ -41,10 +41,10 @@ en volver a optimizarlo como propuesta principal. Buscar alternativas.
 
 ## Infraestructura verificada
 
-Repositorio: /home/user/Projects/polaris-local-ai
-Parrotflow: /home/user/Projects/parrotflow-anker-base
-SSH directo CT: ssh -o BatchMode=yes mcp (root, 192.0.2.10).
-Host: ssh venator-ts (Tailscale 192.0.2.10); pct exec 103.
+Repositorio: <repo>
+Parrotflow: <checkout>
+SSH directo CT: ssh -o BatchMode=yes <user>@<host>.
+Host: ssh <host> (Tailscale); pct exec <ctid>.
 5600G, 32 GB físicos, CT con 24 GiB RAM, RX580 2048SP 8 GB, Vulkan RADV.
 Motor /opt/llama.cpp/build/bin/llama-server, commit 0c1e570.
 Su fuente reconoce qwen35, qwen35moe y gemma4.

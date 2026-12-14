@@ -817,7 +817,7 @@ def main():
                     sys.stderr.write(f"[router] imagen: cache {os.path.basename(cached[0])}\n")
                     sys.stderr.flush()
                     base = os.path.basename(cached[0])
-                    url = f"http://{self.headers.get('Host', '192.0.2.10:8090')}/img/{base}"
+                    url = f"http://{self.headers.get('Host', '127.0.0.1:8090')}/img/{base}"
                     text = (f"Imagen generada (cache, {cached[2]:.1f}s, {steps} steps)\n"
                             f"![{base}]({url})\n{url}")
                     if payload.get("stream"):
@@ -839,7 +839,7 @@ def main():
                     return
                 _img_cache[key] = (path, time.time(), secs)
             base = os.path.basename(path)
-            url = f"http://{self.headers.get('Host', '192.0.2.10:8090')}/img/{base}"
+            url = f"http://{self.headers.get('Host', '127.0.0.1:8090')}/img/{base}"
             text = (f"Imagen generada ({secs:.1f}s, {steps} steps, {nbytes//1024} KB)\n"
                     f"![{base}]({url})\n{url}")
 

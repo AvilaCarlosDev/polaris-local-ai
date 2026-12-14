@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO="${IA_REPO:-$HOME/polaris-local-ai}"
 export PATH="$REPO/clients:$PATH"
-API="${IA_API:-http://192.0.2.10:8090}"
+API="${IA_API:-http://localhost:8090}"
 SECRETS="${IA_SECRETS:-$HOME/.config/ia/secrets.env}"
 # shellcheck disable=SC1090
 . "$SECRETS"
