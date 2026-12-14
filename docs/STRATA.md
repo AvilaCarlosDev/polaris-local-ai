@@ -14,6 +14,35 @@ on this machine with the prompts and commands listed below.
 
 ---
 
+## 0. Why switch, and what it bought
+
+llama.cpp works on gfx803, but the 35B path on this card is bounded by two
+things: experts are streamed from system RAM on every token, and the prompt
+cache belongs to a slot, so a client reset pays the prefill again. On a
+6-core CPU with an 8 GB Polaris card that is about 105 t/s prefill and
+18 t/s decode at 65K — usable, but every long agent turn starts cold.
+
+Strata changes the placement, not the model. 10.45 GiB of experts stay pinned
+in RAM, the hot experts live in a VRAM cache and the rest move over PCIe, the
+KV cache is int8 at 96K, and the conversation cache survives across requests.
+On this exact box that means:
+
+- **prefill** 7,938 tokens: 105 → 177 t/s (**1.7×**)
+- **decode**: 17.9 → 25.7–27.1 t/s (**1.5×**)
+- **agent turn**: a 16K-token conversation starts in **0.84 s**
+  (15,953 of 15,992 tokens reused instead of re-read)
+- **context**: 65,536 → 98,304 tokens, with prefix reuse in 99–429 ms for a
+  repeated 7,938-token prompt
+- **vision**: an invoice read in 11–15 s through the same endpoint
+
+What it costs: ~13 GiB of RAM stays resident, a cold start is slow by design
+(the engine loads experts before it answers), and the CPU expert pool takes
+the cores the small models need, so it is capped at `--pool-workers 3` when
+the 9B/4B run beside it. If your card is gfx803 and your CPU has six cores,
+these are the numbers to expect; more RAM lets the resident set grow.
+
+---
+
 ## 1. What changed
 
 | | Before (llama.cpp) | After (Strata) |
