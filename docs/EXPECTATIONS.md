@@ -133,7 +133,7 @@ measures the agent too.
 cat /var/lib/llama-router/model
 
 # cold: ask for a model that is not loaded, time the whole request
-time curl -s http://192.0.2.10:8090/v1/chat/completions \
+time curl -s http://<gateway-host>:8090/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $IA_API_KEY" \
   -d '{"model":"ornith-1.5-9b-q4_k_m","temperature":0,"max_tokens":300,

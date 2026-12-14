@@ -7,7 +7,7 @@
 #   ia-imagen "un gato" gato          # SD3.5 Medium (unico modelo)
 set -euo pipefail
 
-API="${IA_API:-http://192.0.2.10:8090}"
+API="${IA_API:-http://localhost:8090}"
 # Fuente unica del secreto: ~/.config/ia/secrets.env (600). No hardcodear la key
 # en el script, porque asi queda en dos lugares y se desincronizan al rotar.
 SECRETS="${IA_SECRETS:-$HOME/.config/ia/secrets.env}"
