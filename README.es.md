@@ -70,8 +70,17 @@ se rompió en el camino están en [`docs/`](docs/):
 - [SETUP.md](docs/SETUP.md) — instalación desde cero
 - [PORTABLE.md](docs/PORTABLE.md) — la segunda máquina: llama.cpp en RAM normal, en una laptop sin GPU
 - [HERMES.md](docs/HERMES.md) — usarlo como motor de agentes
+- [STRATA.md](docs/STRATA.md) — **el cambio de motor del 35B**: qué cambió, en qué se basa, comparación medida, configuración, trampas y rollback
 - [LOCAL-STABILITY.md](docs/LOCAL-STABILITY.md) — límites de contexto, slots y clientes que mantienen estables a los agentes
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — los bugs que encontramos
+
+> **Diciembre 2026 — el motor del 35B es Strata.** A través del port comunitario
+> de gfx803, el modelo grande corre en Strata v0.2.30 en lugar de llama.cpp:
+> prefill de 7.938 tokens **105 → 177 tok/s**, decode **17,9 → 26,9 tok/s**, y un
+> turno de agente con 16 K de contexto arranca en **0,84 s** en vez de
+> re-procesar el prompt. Mismo id en el router, mismos clientes. El 9B, el
+> Portero de 4B y los embeddings siguen en llama.cpp. Números, configuración y
+> las trampas que costaron tiempo real están en [STRATA.md](docs/STRATA.md).
 
 ## Últimos resultados — 25 y 26 de octubre
 

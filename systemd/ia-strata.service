@@ -1,0 +1,20 @@
+[Unit]
+Description=Strata on gfx803: Qwen4-35B-A3B GSQ-RCO IQ3_S + MTP + vision (GPU, 1 slot, 96K)
+Documentation=../../../docs/STRATA.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/cache/ai/strata/strata-tools/terminal
+Environment=PYTHONPATH=/var/cache/ai/strata/strata-tools/terminal
+Environment=STRATA_DROP_CACHE_ON_EXIT=1
+ExecStart=/var/cache/ai/strata/serve.sh
+Restart=on-failure
+RestartSec=15
+# The engine loads ~13 GiB of experts before it answers; a cold start is slow
+# on purpose, not hung.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

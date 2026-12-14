@@ -6,7 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **The 35B engine is Strata** (v0.2.30, engine 0.1.79) through the community
+  gfx803 port, with the production finetune (Swift-Qwen4-35B-A3B GSQ-RCO
+  IQ3_S) packed for it. Same `qwen4-35b-a3b` name on the router, so no client
+  changed. Measured on this machine: prefill 7,938 tokens **104.9 → 177 t/s**,
+  decode **17.9 → 26.9 t/s**, and a 16 K-token agent turn now starts in
+  **0.84 s** instead of re-prefilling (15,953 of 15,992 tokens reused).
+  Context 65,536 → 98,304; vision moved to the elastic CPU tower that ships
+  with the port. llama.cpp keeps the 9B, the 4B Portero and the embeddings.
+  Full recipe, config, traps and rollback: [docs/STRATA.md](docs/STRATA.md).
+
 ### Added
+
+- `systemd/ia-strata.service`: the engine as a unit, next to the llama.cpp
+  ones. The container needs `/dev/kfd` plus the render nodes; without it the
+  runtime fails with no useful message.
+- `scripts/strata/prep-pack.sh` and `scripts/strata/cfg.example.json`: the
+  four packing steps and the gfx803 run config that survives 6+ hour agent
+  loops (96K, `--vram-reserve-mib 576`, `--resident-experts`,
+  `conversation-cache-mib 2048`, `reasoning_budget_tokens 2048`).
+- `docs/STRATA.md`: what changed and why, the measured comparison, the
+  eight traps that cost real time (the gateway `Wants=` resurrecting the
+  llama.cpp backends into swap, `reasoning_budget_tokens: 0` meaning *no cap*,
+  `--kv-resident` at 4.29 t/s on Polaris, and others) and the 30-second
+  rollback.
 
 - `ornith-1.5-35b-a3b-ad-iq4_xs` (AtomicChat `AD-IQ4_XS-IQ3_S`, 16.4 GiB):
   `--n-cpu-moe 30` with `-c 65536` (7.4 GB VRAM; 28 reaches 8.2 GB with no

@@ -68,8 +68,17 @@ along the way are in [`docs/`](docs/):
 - [SETUP.md](docs/SETUP.md) — install from scratch
 - [PORTABLE.md](docs/PORTABLE.md) — the second machine: llama.cpp in normal RAM on a GPU-less laptop
 - [HERMES.md](docs/HERMES.md) — using it as an agent engine
+- [STRATA.md](docs/STRATA.md) — **the 35B engine swap**: what changed, what it was based on, measured comparison, config, traps, rollback
 - [LOCAL-STABILITY.md](docs/LOCAL-STABILITY.md) — context, slot and client limits that keep agents stable
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — the bugs we hit
+
+> **December 2026 — the 35B engine is Strata.** Through the community gfx803
+> port, the large model now runs on Strata v0.2.30 instead of llama.cpp:
+> prefill 7,938 tokens **105 → 177 tok/s**, decode **17.9 → 26.9 tok/s**, and a
+> 16 K-token agent turn starts in **0.84 s** instead of re-prefilling. Same
+> router id, same clients. The 9B, the 4B Portero and the embeddings stay on
+> llama.cpp. Numbers, config and the traps that cost real time are in
+> [STRATA.md](docs/STRATA.md).
 
 ## Latest results — October 25–26
 
