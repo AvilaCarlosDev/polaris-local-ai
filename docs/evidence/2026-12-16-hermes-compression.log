@@ -1,0 +1,54 @@
+TURN T1 wall=45s
+listo
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+SID=local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T2 wall=6s
+ok
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T3-big wall=301s
+Recibido. Tengo en contexto el material técnico completo del proyecto (benchmarks, hardware, gateway, modelos, Strata, troubleshooting, estabilidad local y logs de medición). Cuando quieras, decime qué hacemos con él.
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T4 wall=6s
+ok
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T5 wall=295s
+ok
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T6 wall=6s
+ok
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T7 wall=6s
+ok
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+TURN T8 wall=6s
+ok
+
+session_id: local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+DONE SID=local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454
+
+=== compression telemetry ===
+{"attempt_id":"499ec4cf54bc4e4499ac4a3f10442a90","aux_call_duration_ms":239390,"aux_model":"qwen4-35b-a3b","aux_output_reservation":null,"aux_prompt_tokens":3702,"aux_provider":"custom:ia-venator","chunk_count":1,"chunking":false,"commit_ms":28,"commit_status":"committed","current_estimated_tokens":61063,"effective_aux_context":98304,"effective_threshold":60000,"event":"compression_attempt","failure_class":null,"fallback_used":false,"fit_margin":94602,"has_focus_topic":false,"history_rewritten":true,"items_dropped":0,"main_context_limit":98304,"main_model":"qwen4-35b-a3b","main_provider":"custom","messages_after":7,"messages_before":9,"method":"llm_summary","middle_window_tokens":34387,"overflow_reason":null,"prellm_skip_count":0,"prepared_summary":false,"prompt_build_ms":589,"protected_head_tokens":118,"protected_tail_tokens":250,"queue_wait_ms":2,"reasoning_items_pruned":0,"route":"hermes","session_id":"local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454","split_status":"in_place_committed","summary_generation_ms":239387,"summary_input_chars":5622,"summary_input_elided_record_count":0,"summary_input_omitted_chars":0,"summary_input_record_count":2,"summary_input_sampled_chars":5622,"summary_input_sampled_record_count":2,"time_to_first_progress_ms":31545,"token_count_method":"estimate_rough","tokens_after":5979,"tokens_before":34755,"tokens_reclaimed":28776,"tool_results_pruned":0,"total_duration_ms":241120,"trigger_source":"pre_api"}
+
+=== gating and API calls ===
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=14188 out=45 total=14233 latency=39.2s cache=8829/14188 (62%) id=chatcmpl-715d57a1d27049e7847002b1
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=14251 out=17 total=14268 latency=1.2s cache=14232/14251 (100%) id=chatcmpl-5de79cb6ad3445798ba34167
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=60886 out=106 total=60992 latency=295.2s cache=14267/60886 (23%) id=chatcmpl-76758af3f43146608357621b
+agent.conversation_loop: Pre-API compression: ~61,027 request tokens >= 60,000 threshold (context=98,304, attempt=1/3)
+2026-12-16 15:01:56,650 INFO agent.conversation_compression: context compression started: session=local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454 messages=7 tokens=~61,027 model=qwen4-35b-a3b focus=None
+2026-12-16 15:01:56,684 INFO agent.conversation_compression: Compression made no progress (session=local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454) — skipping boundary rewrite.
+agent.conversation_loop: Pre-API compression made insufficient progress: ~61,027 -> ~61,027 request tokens; skipping additional preflight passes
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=61011 out=17 total=61028 latency=1.2s cache=60991/61011 (100%) id=chatcmpl-5c2c91626de14100a50a0332
+agent.conversation_loop: Pre-API compression: ~61,063 request tokens >= 60,000 threshold (context=98,304, attempt=1/3)
+2026-12-16 15:02:02,746 INFO agent.conversation_compression: context compression started: session=local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454 messages=9 tokens=~61,063 model=qwen4-35b-a3b focus=None
+2026-12-16 15:06:03,865 INFO agent.conversation_compression: context compression done: session=local-cf08cdd874efc306ace40a0307798ee102917504f38af349f2ac8a5e1b516454 messages=9->7 rough_tokens=~19,867 awaiting_real_usage=true
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=21775 out=17 total=21792 latency=48.1s cache=14247/21775 (65%) id=chatcmpl-5d2ce2122928461eb88cbc67
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=21811 out=17 total=21828 latency=1.2s cache=21791/21811 (100%) id=chatcmpl-760fe2df5e5c40029e35c02c
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=21847 out=17 total=21864 latency=1.2s cache=21827/21847 (100%) id=chatcmpl-d46aad7f08c64ca2b97999ca
+agent.conversation_loop: API call #1: model=qwen4-35b-a3b provider=custom in=21883 out=17 total=21900 latency=1.1s cache=21863/21883 (100%) id=chatcmpl-b197585b22fc44049e8dedb7
