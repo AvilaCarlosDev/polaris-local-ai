@@ -264,7 +264,7 @@ if [[ $CHECK_ONLY -eq 0 && $DO_START -eq 1 ]]; then
     fi
   done
   # Image weights are loaded by the router only when requested.
-  systemctl disable --now sd-server.service sd-server-sd15.service >/dev/null 2>&1 || true
+  systemctl disable --now sd-server.service >/dev/null 2>&1 || true
 fi
 
 # ── Summary ────────────────────────────────────────────────────────────────

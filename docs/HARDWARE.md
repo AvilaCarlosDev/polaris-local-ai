@@ -61,7 +61,7 @@ Verified working — see [BENCHMARKS.md](BENCHMARKS.md) for numbers:
   (Qwen3.6-35B-A3B, Ornith 1.5 35B-A3B). The 7 B models and Qwen3-30B-A3B
   also ran here; they were retired on 2026-10-26.
 - Vision: Qwen2.5-VL 3 B with its mmproj projector
-- Images: SD 3.5 Medium and SD 1.5, generated at 512×512
+- Images: SD 3.5 Medium, generated at 512×512 (SD 1.5 retired on 2026-11-08)
 
 ## What it cannot run
 

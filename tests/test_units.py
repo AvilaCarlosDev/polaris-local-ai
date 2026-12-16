@@ -30,7 +30,6 @@ def test_repo_ships_the_core_units():
         "router.service",
         "llama-server.service",
         "sd-server.service",
-        "sd-server-sd15.service",
         "whisper-server.service",
     } <= names
 
@@ -127,4 +126,4 @@ def test_images_are_started_on_demand():
     start_units = re.search(r"START_UNITS=\(([^)]*)\)", SETUP).group(1).split()
     assert "llama-server" in start_units
     assert not any(unit.startswith("sd-server") for unit in start_units)
-    assert "systemctl disable --now sd-server.service sd-server-sd15.service" in SETUP
+    assert "systemctl disable --now sd-server.service" in SETUP

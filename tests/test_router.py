@@ -14,8 +14,8 @@ import router  # noqa: E402
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
-def test_seven_text_vision_models():
-    assert len(router.MODELS) == 7
+def test_nine_text_vision_models():
+    assert len(router.MODELS) == 9
 
 
 def test_aliases_point_to_real_models():
@@ -28,7 +28,8 @@ def test_model_args_reference_known_models():
 
 def test_image_defaults_are_valid():
     assert router.IMG_DEFAULT in router.IMG_MODELS
-    assert {"sd15", "sd35"} <= set(router.IMG_IDS)
+    assert "sd35" in router.IMG_IDS
+    assert "sd15" not in router.IMG_MODELS
 
 
 def test_image_units_exist_in_repo():
@@ -67,7 +68,7 @@ def test_models_payload_marks_the_loaded_model():
 def test_models_payload_keeps_legacy_image_alias():
     payload = router.models_payload(now="ornith-1.5-9b-q4_k_m", active={})
     ids = {e["id"] for e in payload["data"]}
-    assert {"imagen", "sd35", "sd15", router.AUDIO_ID} <= ids
+    assert {"imagen", "sd35", router.AUDIO_ID} <= ids
 
 
 def test_models_payload_orders_by_category():
@@ -134,6 +135,17 @@ def test_cached_text_request_releases_image_backends(monkeypatch):
     router._restore_pending.clear()
     assert router.ensure("ornith")
     assert events == ["stop-images"]
+
+
+def test_backend_release_also_stops_eval_servers(monkeypatch):
+    # Un llama-server de evaluacion (systemd-run polaris-eval-*) sumado al del
+    # router agoto la RAM del host y el OOM mato la VM Windows (2026-11-08).
+    import subprocess
+
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+    router.stop_image_backends()
+    assert ["systemctl", "stop", router.EVAL_UNITS] in calls
 
 
 def test_image_stop_failure_blocks_text_load(monkeypatch):

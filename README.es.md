@@ -53,7 +53,7 @@ de imagen, todos accesibles a través de un único endpoint compatible con OpenA
 |---|---|
 | **Texto** | 4 modelos, desde un coder de 1.5 B hasta Qwen3.6-35B-A3B y Ornith 1.5 35B-A3B (MoE, 3 B activos), intercambiados bajo demanda |
 | **Visión** | Qwen2.5-VL 3 B con su proyector mmproj |
-| **Imágenes** | SD 3.5 Medium y SD 1.5 a través de stable-diffusion.cpp, cargados bajo demanda y liberados antes de volver al texto |
+| **Imágenes** | SD 3.5 Medium a través de stable-diffusion.cpp, cargados bajo demanda y liberados antes de volver al texto |
 | **API** | Un endpoint compatible con OpenAI, una API key, 7 ids de texto/visión + generación de imágenes |
 | **Selector** | `ia-models` lista todos los ids que sirve el router, agrupados por categoría |
 | **Agente** | Motor backend de OpenCode y Hermes Agent, evaluado con una matriz de tareas y correctores ocultos |
@@ -70,8 +70,17 @@ se rompió en el camino están en [`docs/`](docs/):
 - [SETUP.md](docs/SETUP.md) — instalación desde cero
 - [PORTABLE.md](docs/PORTABLE.md) — la segunda máquina: llama.cpp en RAM normal, en una laptop sin GPU
 - [HERMES.md](docs/HERMES.md) — usarlo como motor de agentes
+- [STRATA.md](docs/STRATA.md) — **el cambio de motor del 35B**: qué cambió, en qué se basa, comparación medida, configuración, trampas y rollback
 - [LOCAL-STABILITY.md](docs/LOCAL-STABILITY.md) — límites de contexto, slots y clientes que mantienen estables a los agentes
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — los bugs que encontramos
+
+> **Diciembre 2026 — el motor del 35B es Strata.** A través del port comunitario
+> de gfx803, el modelo grande corre en Strata v0.2.30 en lugar de llama.cpp:
+> prefill de 7.938 tokens **105 → 177 tok/s**, decode **17,9 → 26,9 tok/s**, y un
+> turno de agente con 16 K de contexto arranca en **0,84 s** en vez de
+> re-procesar el prompt. Mismo id en el router, mismos clientes. El 9B, el
+> Portero de 4B y los embeddings siguen en llama.cpp. Números, configuración y
+> las trampas que costaron tiempo real están en [STRATA.md](docs/STRATA.md).
 
 ## Últimos resultados — 25 y 26 de octubre
 
@@ -99,7 +108,7 @@ de 17,0 a **27,4 tok/s**, sin modelo borrador ni VRAM extra.
 a 18.231 tokens recortando skills y herramientas del lado del cliente.
 
 **Imágenes:** SD 3.5 Medium a 512² para borradores (61–74 s) y a 768² para la
-versión final (135 s). SD 1.5 es más rápido (33 s), pero tiñe todo de rojo y magenta.
+versión final (135 s). SD 1.5 se retiró el 2026-11-08.
 
 Qwen2.5 7B, Qwen2.5 Coder 7B y Qwen3-30B-A3B se retiraron el 2026-10-26; los
 alias `general` y `code` ahora apuntan a Ornith 9B y Qwen3.6, así que los
@@ -177,7 +186,7 @@ ia-models --json        # lista cruda para scripts
 | `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (y una variante `-nothink`) | chat, resúmenes, código |
 | `vision` | Qwen2.5-VL 3 B | la tarea involucra una imagen |
 | `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (y una variante `-ngram`), 3 B activos | trabajo de agente, prompts largos, edición de código |
-| `imagen` | SD 3.5 Medium, SD 1.5 | quieres una imagen |
+| `imagen` | SD 3.5 Medium | quieres una imagen |
 | `audio` | whisper medium | transcripción — servicio aparte, listado solo si está instalado |
 
 Las categorías salen del endpoint mismo (`GET /v1/models`), así que la lista

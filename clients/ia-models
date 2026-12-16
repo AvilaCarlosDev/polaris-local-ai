@@ -15,7 +15,7 @@ import sys
 import urllib.error
 import urllib.request
 
-DEFAULT_API = "http://192.0.2.10:8090"
+DEFAULT_API = "http://localhost:8090"
 CATEGORY_ORDER = ("texto", "vision", "multitarea", "imagen", "audio")
 HINTS = {
     "texto": "chat, resumenes, codigo",

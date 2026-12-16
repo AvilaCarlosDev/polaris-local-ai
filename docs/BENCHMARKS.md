@@ -560,3 +560,201 @@ ia-imagen "your prompt" output-name
 
 Re-run on your own hardware and add your numbers — a benchmark nobody can
 reproduce is a marketing claim.
+
+## MTP speculative decoding on Qwen4-35B-A3B (2026-12-11)
+
+The GGUF ships `blk.40.nextn.*` tensors. Without `--spec-type` llama.cpp logs
+them as `unused tensor ... ignoring`; with `--spec-type draft-mtp` it creates a
+draft context against the target model and the warning disappears. Drafting is
+free in disk and VRAM terms: no side model, ~0.7 GiB extra VRAM.
+
+Method: same three prompts per cell, `temperature 0`, `seed 42`, one warm-up
+request first, medians of 3-4 repetitions. Decode in tok/s.
+
+| Workload | Baseline | draft-mtp n=3 | draft-mtp n=2 | draft-mtp n=1 |
+|---|---|---|---|---|
+| code, 400 tok out | 18.8 | 23.1 | **26.6** | 25.2 |
+| code edit, 228 tok out | 18.6 | 21.2 | **24.8** | 23.1 |
+| prose, 400 tok out | 18.7 | 16.7 | **20.0** | 21.3 |
+
+Acceptance rate at n=2: 79.8% code, 73.4% edit, 50.4% prose. At n=1 it rises
+to ~95% but the shorter draft window wins less per verified step.
+
+Context length matters more than n-max:
+
+| Prompt | Output | Baseline | MTP n=2 | Acceptance |
+|---|---|---|---|---|
+| ~3.6k tok | 400 tok | 16.8-17.9 | 17.4-19.3 | 50% |
+| ~11k tok | 400 tok | 16.2-16.9 | 15.5-16.2 | 40% |
+
+At 11k MTP is a wash. The gain lives in the short- and mid-context turns that
+dominate agent tool calls.
+
+**Trap to avoid:** benchmarking with a 1-token answer after a long prompt shows
+0% acceptance and makes MTP look catastrophic (6.2 tok/s vs 12.5). The draft
+never gets a chance to match. Always measure with a realistic output length.
+
+Shipped config: `--spec-type draft-mtp --spec-draft-n-max 2`.
+
+## Strata on gfx803 — 2026-12-14
+
+The same machine, the same tokenizer, the same prompts, a different engine.
+`llama-server` numbers come from its own `print_timing` (`prompt eval time` /
+`eval time`); Strata numbers come from `strata generate` and from the engine's
+own serve log. `temperature 0`, 128 generated tokens, prompts built by
+`strata_tokenizer` from the Qwen4 vocabulary.
+
+| Prompt | Metric | llama.cpp (Swift IQ3_S) | Strata (Swift GSQ-RCO IQ3_S) | Gain |
+|---|---|--:|--:|--:|
+| 1,439 tok, cold | prefill | 16.06 t/s | 158.5 t/s | 9.9× |
+| 1,439 tok | decode | 14.55 t/s | 27.1 t/s | 1.9× |
+| 7,938 tok | prefill | 104.9 t/s | 177.0 t/s (Swift pack: 179.7) | 1.7× |
+| 7,938 tok | decode | 17.86 t/s | 26.9 t/s (Swift pack: 25.7-27.1) | 1.5× |
+| 7,907 tok, CLI (4 chunks) | prefill | — | 193.3 t/s | — |
+
+The cold row is the one that changes how the box feels: llama.cpp spends
+89.6 s getting through a 1.4 K prompt, Strata 9.1 s.
+
+**Prefix reuse through the OpenAI server** (the number that matters for an
+agent). Same 7,938-token prompt sent twice with `--conversation-cache-mib 2048`:
+
+| | prefill | wall |
+|---|---|--:|
+| first request | 44.8 s (177 t/s) | 49 s |
+| repeated request | **99–429 ms** (7,933 of 7,937 tokens reused) | 4–5 s |
+
+In a real Hermes turn at 16 K tokens of context the engine reported
+15,953 of 15,992 tokens reused: **0.84 s of prefill** and 30.2 tok/s decode,
+against the ~180 s per turn this stack used to pay at that size.
+
+**Vision** (elastic CPU tower, BF16 mmproj): a 700×220 PNG invoice transcribed
+exactly in 12.8 s direct and 11-15.4 s through the router (GSQ-RCO and Swift packs).
+
+**What the 33-case agent battery measured** (10 Hermes profiles, one case per
+skill): 32/33 exit 0, median 54 s. Total wall 2,212 s → 3,211 s against the
+2026-12-11 baseline, but that baseline ran with thinking disabled and a warm
+prompt cache; the cases with real context all improved (`investiga-doc`
+293.8 → 173.5 s, `sandbox-escribe` 159.3 → 83.5 s, `harry/paleta` 167.1 →
+39.4 s), and the ones that got slower are the ones that now do the work
+instead of describing it.
+Details and the single failure in [STRATA.md](STRATA.md#9-agent-battery-what-actually-changed-for-the-office).
+
+**Do not compare these rows to the October tables above**: those were taken
+with different models and a smaller context. The only apples-to-apples pair is
+the two columns here, measured back to back on 2026-12-14.
+
+## 96K on Strata, and the same work through Hermes — 2026-12-16
+
+Three questions were measured on the reference machine after the engine swap:
+how cost grows with prompt size on Strata, how much of that an agent turn
+actually feels, and what a Hermes context compression costs at the new window.
+
+Config at the time: gateway advertises `qwen4-35b-a3b` at 98,304; Hermes
+`context_length: 98304`, `compression.threshold_tokens: 60000`,
+`protect_last_n: 8`, `protect_first_n: 3`. Raw rows:
+[`evidence/2026-12-16-gateway-scale.txt`](evidence/2026-12-16-gateway-scale.txt),
+[`evidence/2026-12-16-battery-direct.jsonl`](evidence/2026-12-16-battery-direct.jsonl),
+[`evidence/2026-12-16-battery-hermes.jsonl`](evidence/2026-12-16-battery-hermes.jsonl),
+[`evidence/2026-12-16-summary-direct.txt`](evidence/2026-12-16-summary-direct.txt),
+[`evidence/2026-12-16-hermes-compression.log`](evidence/2026-12-16-hermes-compression.log).
+
+### Prefill scales linearly to 96K; cache hits are near-free
+
+Direct to the gateway, same request repeated (cold = prefix not cached, warm =
+prefix parked in the conversation cache). Output capped at 8 tokens so the
+number is prefill, not generation.
+
+| Prompt tokens | Cold wall | Cold prefill | Warm wall | Cached | Decode |
+|---:|---:|---:|---:|---:|---:|
+| 113 | 3.8 s | 38 t/s (overhead) | 0.64 s | 109 | 12–15 t/s |
+| 3,890 | 23.2 s | 179 t/s | 0.41 s | 3,886 | 19–25 t/s |
+| 15,513 | 145.2 s | 108–188 t/s | 1.02 s | 15,509 | 20–23 t/s |
+| 30,966 | 167.1 s | 188 t/s | 0.82 s | 30,962 | 25 t/s |
+| 61,860 | 322.1 s | 193 t/s | 0.45 s | 61,856 | 25 t/s |
+
+Cold prefill settles at **~190 t/s** and is linear: 62K tokens is 5 m 22 s,
+and a 96K prompt would be ~8.5 min of prefill before the first token. Warm
+prefix reuse is ~100% and sub-second; decode holds 20–25 t/s at every size —
+the window increase buys room, not a slower generator.
+
+### One quality battery, run twice
+
+Twelve graded tasks chosen from the jobs this stack does: Python (write,
+fix a bug, trace), JSON tool call, SQL, arithmetic and multi-step word
+problem, instruction following (exact 3 bullets, uppercase), Spanish office
+work (summary, CSV total), needle-in-haystack and a logic question. Same
+prompts and graders both ways; direct = gateway, Hermes = `hermes chat
+--oneshot -Q` with default profile, one fresh session per item.
+
+| | Direct | Through Hermes |
+|---|---:|---:|
+| Score | **12/12** | **12/12** |
+| Median per task | **10.2 s** | **58.6 s** |
+| Range | 2.9–20.6 s | 46.9–98.5 s |
+| Total (12 tasks) | 120.3 s | 764.7 s |
+
+The 48 s gap is not model speed. Hermes sends **14,911–16,406 tokens** on a
+first turn (identity, rules, tool schemas) against 60–100 for the bare prompt,
+boots the CLI for ~5 s per invocation, and the fixed prefix is only partially
+reused across fresh sessions (see below). On the needle item, warm in-session,
+Hermes answered in 59.2 s where the bare model took 11.0 s; the difference is
+entirely the agent scaffold.
+
+### What a Hermes compression costs at 60,000 tokens
+
+Measured end to end on a real multi-turn Hermes session (15:01–15:06,
+`evidence/2026-12-16-hermes-compression.log`). A large document turn was placed
+in the compressible middle of the conversation; the trigger is Hermes' own
+pre-API gate.
+
+| | Measured |
+|---|---:|
+| Request that crossed the gate | 61,063 est. tokens (threshold 60,000) |
+| Compressor call (`llm_summary`, 1 chunk) | **239.4 s** |
+| Total compression (build + call + commit) | **241.1 s** |
+| Tokens reclaimed | 28,776 (34,755 → 5,979 in the rewritten span) |
+| Messages | 9 → 7 |
+| Request after compaction | 21,775 tokens; answer in 48.1 s (65% cache) |
+| **Whole turn wall** (compress + answer) | **289.7 s** |
+
+Two behaviours worth knowing, both observed in the same run:
+
+- **A turn with nothing compressible is skipped cheaply.** At 7 messages the
+  gate fired (`61,027 >= 60,000`) and the compressor returned *"made no
+  progress"* in 27 ms, because `protect_last_n: 8` still covered the big
+  message. The next turn, with 9 messages, compressed normally.
+- **The first turn never compresses.** One 79,753-token user message (3
+  messages on record, all inside `protect_first_n: 3`) went straight to the
+  engine: **583.1 s** wall, 11% cache, no compression attempt succeeded.
+  Under a 96K window it completes; it does not get cheaper.
+
+The cost is dominated by the summary generation itself, not by re-reading the
+conversation: the auxiliary prompt was only 3,702 tokens yet took 239 s, so
+Hermes is letting the summariser write a long summary. At one compression per
+~40K tokens of new conversation, `threshold_tokens: 60000` means a ~5-minute
+pause roughly once per long session — expensive, but far cheaper than the
+73,728-token floor that `threshold: 0.6` alone would impose at 98,304.
+
+### Cross-session prefix reuse is partial
+
+Within one session, repeated turns hit 99–100% cache at 1–11 s. Across fresh
+sessions the fixed Hermes prefix (about 14.9K) was reused at 99–100% only when
+the immediately previous session shared the same base prompt; when the parked
+conversation on the slot had a different/older prefix, reuse dropped to
+**8,829 of 14,188 (62%)** or **14,267 of 60,886 (23%)**, and each task paid
+40–295 s of re-prefill. The 2 GiB conversation cache holds roughly 45K tokens
+of parked KV, shared by all sessions; there is no per-session pinning.
+
+Practical consequence: **continue a session instead of starting a new one per
+task** when the base prompt matters, and do not raise
+`--conversation-cache-mib` without checking RAM first — the LXC has ~13 GiB
+free with the 35B resident and the host only ~6 GiB. This is the single
+largest remaining latency cost on the agent path.
+
+### What was not run, and why
+
+`scripts/bench-release.py`, `bench-slots.py` and the OpenCode agent matrix
+target the older llama.cpp router on :8090 (not the gateway on :8096) and the
+retired model set; running them would measure a stack that no longer exists.
+The 33-case Hermes office battery already lives in
+[STRATA.md](STRATA.md#9-agent-battery-what-actually-changed-for-the-office).

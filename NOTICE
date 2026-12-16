@@ -4,3 +4,24 @@ work belong to the Strata project and its contributors. This repository does
 not contain Strata's code; it documents a separate implementation built with
 llama.cpp and stable-diffusion.cpp on different hardware, and credits Strata
 as the inspiration for its structure and scope.
+
+Since December 2026 the 35B engine on the reference machine runs Strata
+through the community gfx803 port (see docs/STRATA.md). That path depends on
+third-party work that deserves explicit credit:
+
+- Strata engine and server: Niko1221 and the Strata contributors, MIT.
+- gfx803 port, self-contained Polaris bundle and serve recipe:
+  https://github.com/vramcalculator/strata-gfx803
+- ROCm runtime and rocBLAS with gfx803 patches:
+  https://github.com/Schaka/rocm-gfx803
+- GSQ-RCO quantization and the per-layer-token-embedding (n-gram) table:
+  ISTA-DASLab (https://huggingface.co/ISTA-DASLab)
+- Swift-Qwen4-35B-A3B finetune: ukisai
+  (https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B)
+- Qwen4-35B-A3B base model: Qwen (https://huggingface.co/Qwen)
+- 32K serve configuration on a 30 GB host: @alexinthesky
+
+No code from those projects is vendored in this repository. The engine bundle,
+the runtime and the weights are downloaded at setup time and remain under
+their own licenses (MIT for Strata and the port; the model weights under the
+Apache-2.0 license published by their authors).

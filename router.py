@@ -54,6 +54,10 @@ def _load_api_key():
 API_KEY = _load_api_key()
 M = "/opt/ia/models"
 MMPROJ = f"{M}/mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf"
+MODEL_PROJECTORS = {
+    "qwen3.5-9b-q4_k_m": "/var/cache/ai/models/eval-20261107/qwen35-mmproj.gguf",
+    "gemma-4-26b-a4b-ud-iq4_xs": "/var/cache/ai/models/eval-20261107/gemma4-mmproj.gguf",
+}
 CTX = "65536"
 BIN = "/opt/llama.cpp/build/bin/llama-server"
 # Estado persistente en /var/lib y no en /run: si el router se reinicia
@@ -77,6 +81,8 @@ MODELS = {
     "qwen3.6-35b-a3b-ud-iq4_xs": "/var/cache/ai/models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
     "qwen3.6-35b-a3b-ud-iq4_xs-ngram": "/var/cache/ai/models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
     "ornith-1.5-35b-a3b-ad-iq4_xs": "/var/cache/ai/models/Ornith-1.5-35B-A3B-AD-IQ4_XS-IQ3_S.gguf",
+    "qwen3.5-9b-q4_k_m": "/var/cache/ai/models/eval-20261107/qwen35-9b.gguf",
+    "gemma-4-26b-a4b-ud-iq4_xs": "/var/cache/ai/models/eval-20261107/gemma4-26b.gguf",
 }
 # general y code apuntaban a los Qwen2.5 7B (borrados 2026-10-26); se mantienen
 # los nombres para no romper clientes viejos.
@@ -84,7 +90,9 @@ ALIASES = {"fast": "qwen2.5-coder-1.5b-instruct-q4_k_m",
            "code": "qwen3.6-35b-a3b-ud-iq4_xs",
            "vision": "qwen2.5-vl-3b-instruct-q4_k_m",
            "general": "ornith-1.5-9b-q4_k_m",
-           "ornith": "ornith-1.5-9b-q4_k_m"}
+           "ornith": "ornith-1.5-9b-q4_k_m",
+           "qwen35": "qwen3.5-9b-q4_k_m",
+           "gemma4": "gemma-4-26b-a4b-ud-iq4_xs"}
 
 # Selector por categoria. Un modelo cae en UNA sola: es lo que el usuario ve
 # primero, asi que la categoria no puede ser ambigua. Orden = orden de salida.
@@ -97,6 +105,8 @@ CATEGORY_OF = {
     "qwen3.6-35b-a3b-ud-iq4_xs": "multitarea",
     "qwen3.6-35b-a3b-ud-iq4_xs-ngram": "multitarea",
     "ornith-1.5-35b-a3b-ad-iq4_xs": "multitarea",
+    "qwen3.5-9b-q4_k_m": "multitarea",
+    "gemma-4-26b-a4b-ud-iq4_xs": "multitarea",
 }
 # Audio no pasa por el router: whisper-server vive en su propio puerto y expone
 # /inference (no la ruta OpenAI /v1/audio/transcriptions, que da 404 en esta
@@ -144,6 +154,19 @@ MODEL_ARGS = {
         "-c 65536 --parallel 1 --threads 6 "
         "--cache-type-k q8_0 --cache-type-v q8_0 --cache-reuse 4096 "
     ),
+    "qwen3.5-9b-q4_k_m": (
+        # Evaluado con proyector, un slot, contexto 65K y KV F16. Denso: sin
+        # -ngl, llama.cpp reparte las capas segun la memoria libre.
+        "--host 0.0.0.0 --port 8080 -ub 512 -c 65536 "
+        "--parallel 1 --threads 6 --cache-type-k f16 --cache-type-v f16 -fa on "
+    ),
+    "gemma-4-26b-a4b-ud-iq4_xs": (
+        # Evaluado con proyector, un slot, contexto 65K y KV Q8. MoE de 30
+        # capas; con mmproj, --n-cpu-moe 24 = 7281 MiB de VRAM sin desbordar
+        # a GTT. <=20 desborda (2026-11-08, docs/evidence/2026-11-08-gemma4-ncmoe-fit.txt).
+        "--host 0.0.0.0 --port 8080 -ngl 99 --n-cpu-moe 24 -ub 512 -c 65536 "
+        "--parallel 1 --threads 6 --cache-type-k q8_0 --cache-type-v q8_0 -fa on "
+    ),
 }
 
 # Modelo de imagen: el usuario lo elige a mano en el selector, no lo invoca un LLM.
@@ -151,7 +174,7 @@ MODEL_ARGS = {
 # timeout duro de 60s para ejecutar tools (y el `timeout` de la config solo
 # aplica al descubrimiento). Por HTTP el techo es el del provider: 300s.
 IMG_IDS = {"imagen", "image", "sd", "stable-diffusion", "stable_diffusion",
-           "sd15", "sd1.5", "sd35", "sd3.5"}
+           "sd35", "sd3.5"}
 IMG_DEFAULT = "sd35"
 IMG_DIR = "/opt/ia/images"
 SD = "http://127.0.0.1:8082"
@@ -164,17 +187,10 @@ _load_lock = threading.RLock()
 _img_cache = {}
 IMG_CACHE_TTL = 300
 
-# Negative prompt por defecto: este checkpoint (sd15-Q5_1) sesga fuerte a
-# rojo/violeta si no se lo frena. Si el prompt ya trae sd_cpp_extra_args,
-# se respeta el del usuario y NO se agrega este.
-DEFAULT_NEGATIVE = "red, magenta, pink, violet, purple, neon, oversaturated, warm colors"
-
-# Dos checkpoints vivos: el usuario elige con el campo "model" del request.
-# Solo uno puede correr a la vez (ambos bindean 8082 y se pelean por la VRAM),
-# por eso hay dos unit files y sd_ensure() arma el cambio.
+# Un solo checkpoint: SD 1.5 se retiro el 2026-11-08 (su GGUF ya no esta en el
+# servidor). "neg" es el negative prompt por defecto de cada checkpoint.
 IMG_MODELS = {
-    "sd15": {"unit": "sd-server-sd15.service", "neg": DEFAULT_NEGATIVE},
-    "sd35": {"unit": "sd-server.service",     "neg": ""},
+    "sd35": {"unit": "sd-server.service", "neg": ""},
 }
 
 
@@ -184,8 +200,6 @@ def img_model(name):
     if not name:
         return IMG_DEFAULT
     k = name.strip().lower()
-    if k in ("sd15", "sd1.5", "sd-15", "sd 1.5", "imagen-sd15"):
-        return "sd15"
     if k in ("sd35", "sd3.5", "sd-35", "sd 3.5", "imagen-sd35"):
         return "sd35"
     return IMG_DEFAULT
@@ -240,10 +254,17 @@ def sd_ensure(want):
     return False
 
 
+EVAL_UNITS = "polaris-eval-*.service"
+
+
 def stop_image_backends():
     """Release image weights before loading or resuming a text model."""
     subprocess.run(["systemctl", "stop", *[cfg["unit"] for cfg in IMG_MODELS.values()]],
                    capture_output=True, check=True)
+    # Los llama-server de evaluacion (systemd-run --unit polaris-eval-*) quedan
+    # fuera del router: dos 26B a la vez agotaron la RAM y el OOM mato la VM
+    # Windows (2026-11-08). Un patron sin coincidencias devuelve 0.
+    subprocess.run(["systemctl", "stop", EVAL_UNITS], capture_output=True, check=True)
 
 
 def generate_image(prompt, steps=20, width=512, height=512, name=None,
@@ -446,7 +467,8 @@ def server_flags(model):
     """Flags de llama-server para `model`, sin -m ni la key.
 
     Separado de load() para testearlo sin systemd."""
-    extra = f"--mmproj {MMPROJ} " if "vl" in model else ""
+    projector = MODEL_PROJECTORS.get(model, MMPROJ if "vl" in model else None)
+    extra = f"--mmproj {projector} " if projector else ""
     # --parallel 1: con el default (4 slots) las 65.536 celdas de KV se
     # comparten, y un request lateral (el resumen de compresion) desalojaba la
     # conversacion: "failed to find 55298 available cells", 55K tokens
@@ -545,7 +567,7 @@ def models_payload(now=None, active=None):
                         "category": "imagen"})
     # Alias legacy: clientes viejos siguen pidiendo "imagen" sin aclarar cual.
     entries.append({"id": "imagen", "object": "model", "owned_by": "ia-local",
-                    "created": 0, "root": "stable-diffusion-1.5",
+                    "created": 0, "root": "stable-diffusion-sd35",
                     "loaded": active.get(IMG_MODELS[IMG_DEFAULT]["unit"]) == "active",
                     "category": "imagen"})
     # El audio se anuncia solo si whisper esta instalado: un id sin backend
@@ -795,7 +817,7 @@ def main():
                     sys.stderr.write(f"[router] imagen: cache {os.path.basename(cached[0])}\n")
                     sys.stderr.flush()
                     base = os.path.basename(cached[0])
-                    url = f"http://{self.headers.get('Host', '192.0.2.10:8090')}/img/{base}"
+                    url = f"http://{self.headers.get('Host', '127.0.0.1:8090')}/img/{base}"
                     text = (f"Imagen generada (cache, {cached[2]:.1f}s, {steps} steps)\n"
                             f"![{base}]({url})\n{url}")
                     if payload.get("stream"):
@@ -817,7 +839,7 @@ def main():
                     return
                 _img_cache[key] = (path, time.time(), secs)
             base = os.path.basename(path)
-            url = f"http://{self.headers.get('Host', '192.0.2.10:8090')}/img/{base}"
+            url = f"http://{self.headers.get('Host', '127.0.0.1:8090')}/img/{base}"
             text = (f"Imagen generada ({secs:.1f}s, {steps} steps, {nbytes//1024} KB)\n"
                     f"![{base}]({url})\n{url}")
 

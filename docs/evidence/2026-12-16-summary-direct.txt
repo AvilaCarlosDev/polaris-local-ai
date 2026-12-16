@@ -1,0 +1,2 @@
+{"objetivo_tokens": 45000, "wall_s": 529.6, "prompt_tokens": 62704, "completion_tokens": 4135, "prompt_tps": 161.8, "decode_tps": 29.1, "finish_reason": "stop", "summary_chars": 9644}
+{"objetivo_tokens": 60000, "wall_s": 349.0, "prompt_tokens": 82561, "completion_tokens": 4034, "prompt_tps": 154.0, "decode_tps": 28.6, "finish_reason": "stop", "summary_chars": 8951}

@@ -41,7 +41,7 @@ still a very common card — is out of scope for it.
 
 This stack does not care. It runs over **Vulkan through Mesa's RADV driver**,
 which supports Polaris perfectly, and leans on **32 GB of system RAM** for the
-models that do not fit in 8 GB of VRAM. The result: five text/vision models —
+models that do not fit in 8 GB of VRAM. The result: seven text/vision models —
 up to two 35 B MoE models with 3 B active — and two image models, all reachable
 through a single OpenAI-compatible endpoint.
 
@@ -49,10 +49,10 @@ through a single OpenAI-compatible endpoint.
 
 | | |
 |---|---|
-| **Text** | 4 models, from a 1.5 B coder up to Qwen3.6-35B-A3B and Ornith 1.5 35B-A3B (MoE, 3 B active), swapped on demand |
-| **Vision** | Qwen2.5-VL 3 B with its mmproj projector |
-| **Images** | SD 3.5 Medium and SD 1.5 through stable-diffusion.cpp, loaded on demand and released before text resumes |
-| **API** | One OpenAI-compatible endpoint, one API key, 7 text/vision ids + image generation |
+| **Text** | 6 model families, including Qwen3.5 9B and Gemma 4 26B-A4B, swapped on demand |
+| **Vision** | Qwen2.5-VL 3 B, Qwen3.5 9 B and Gemma 4 with their mmproj projectors |
+| **Images** | SD 3.5 Medium through stable-diffusion.cpp, loaded on demand and released before text resumes |
+| **API** | One OpenAI-compatible endpoint, one API key, 9 text/vision ids + image generation |
 | **Selector** | `ia-models` lists every id the router serves, grouped by category |
 | **Agent** | Backend engine for OpenCode and Hermes Agent, scored on a hidden-grader task matrix |
 | **Footprint** | Runs in a Debian LXC on a Proxmox host, or on bare metal |
@@ -68,8 +68,17 @@ along the way are in [`docs/`](docs/):
 - [SETUP.md](docs/SETUP.md) — install from scratch
 - [PORTABLE.md](docs/PORTABLE.md) — the second machine: llama.cpp in normal RAM on a GPU-less laptop
 - [HERMES.md](docs/HERMES.md) — using it as an agent engine
+- [STRATA.md](docs/STRATA.md) — **the 35B engine swap**: what changed, what it was based on, measured comparison, config, traps, rollback
 - [LOCAL-STABILITY.md](docs/LOCAL-STABILITY.md) — context, slot and client limits that keep agents stable
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — the bugs we hit
+
+> **December 2026 — the 35B engine is Strata.** Through the community gfx803
+> port, the large model now runs on Strata v0.2.30 instead of llama.cpp:
+> prefill 7,938 tokens **105 → 177 tok/s**, decode **17.9 → 26.9 tok/s**, and a
+> 16 K-token agent turn starts in **0.84 s** instead of re-prefilling. Same
+> router id, same clients. The 9B, the 4B Portero and the embeddings stay on
+> llama.cpp. Numbers, config and the traps that cost real time are in
+> [STRATA.md](docs/STRATA.md).
 
 ## Latest results — October 25–26
 
@@ -97,7 +106,7 @@ with the old Qwen3-30B setup to **244 s, 23/23 tests passing**.
 18,231 tokens by trimming client-side skills and tools.
 
 **Images:** SD 3.5 Medium at 512² for drafts (61–74 s) and 768² for finals
-(135 s). SD 1.5 is faster (33 s) but has a strong red/magenta cast.
+(135 s). SD 1.5 was retired on 2026-11-08.
 
 Qwen2.5 7B, Qwen2.5 Coder 7B and Qwen3-30B-A3B were removed on 2026-10-26;
 the `general` and `code` aliases now point at Ornith 9B and Qwen3.6, so old
@@ -175,7 +184,7 @@ ia-models --json        # raw list for scripts
 | `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (and a `-nothink` variant) | chat, summaries, code |
 | `vision` | Qwen2.5-VL 3 B | the job involves an image |
 | `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (and an `-ngram` variant), 3 B active | agent work, long prompts, code edits |
-| `imagen` | SD 3.5 Medium, SD 1.5 | you want a picture |
+| `imagen` | SD 3.5 Medium | you want a picture |
 | `audio` | whisper medium | transcription — its own service, listed only when installed |
 
 The categories come from the endpoint itself (`GET /v1/models`), so the list

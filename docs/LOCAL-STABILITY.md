@@ -21,6 +21,18 @@ Validation: pytest -q and ruff check ., followed by sequential API, Hermes and
 OpenCode tool-call checks. Measure GPU memory under load; idle power management
 can move allocations to GTT and is not proof of CPU-only inference.
 
+GPU runtime suspend (fixed 2026-11-08): with `power/control=auto` the RX 580
+(host PCI `0000:10:00.0`) suspended 5 s after each request and amdgpu evicted
+the loaded model from VRAM to GTT, which is pinned host RAM. Measured with
+Ornith 9B: idle 5 MiB VRAM + 6249 MiB GTT; under load 6160 MiB VRAM + 94 MiB
+GTT; back to GTT about 10 s later. Each request after a pause also paid
+3-5 s to copy the model back. Fix on the host:
+`/etc/udev/rules.d/99-rx580-no-runpm.rules` sets `ATTR{power/control}="on"`
+at boot. Result: MemAvailable 15.0 → 21.2 GB, the model stays in VRAM
+(6143 MiB, GTT 110 MiB), and the test request dropped from 20 s to 7 s. Cost:
+higher idle GPU power. Rollback: delete the rule and write `auto` to
+`/sys/bus/pci/devices/0000:10:00.0/power/control`.
+
 Rollback: restore the timestamped copies of router.py, llama-server.service and
 client configurations; daemon-reload and restart the router and llama-server.
 Re-enable only image services that were enabled before this change.

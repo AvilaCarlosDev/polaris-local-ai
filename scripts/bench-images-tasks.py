@@ -19,7 +19,7 @@ import re
 import time
 import urllib.request
 
-ROUTER = os.environ.get("IA_ROUTER", "http://192.0.2.10:8090")
+ROUTER = os.environ.get("IA_ROUTER", "http://localhost:8090")
 
 TASKS = {
     "producto": "product photo of a white ceramic coffee mug on a wooden table, "

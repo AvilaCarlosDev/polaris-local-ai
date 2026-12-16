@@ -5,36 +5,40 @@ that protocol can use it. The setup below is the one actually running: **Hermes
 Agent** driving every model in this repository as its reasoning engine, with
 its own memory served over MCP.
 
-## 1. Point the agent at the router
+## 1. Point the agent at the gateway
 
 `~/.hermes/config.yaml`:
 
 ```yaml
 model:
-  default: ornith-1.5-9b-q4_k_m
-  provider: custom
-  api_key: ${IA_API_KEY}
-  base_url: http://192.0.2.10:8090/v1   # your router
+  default: qwen4-35b-a3b
+  provider: custom:ia-venator
+  base_url: http://<gateway-host>:8096/v1   # ia-gateway, LAN and Tailscale
   api_mode: chat_completions
-  context_length: 65536
+  context_length: 98304
 ```
 
-`provider: custom` is what makes the agent use your endpoint instead of a
-cloud provider. `context_length` must not exceed the router's `-c` value.
+`provider: custom:<name>` is what makes the agent use your endpoint instead of
+a cloud provider. Hermes enforces a **64K minimum** context window. The 35B is
+declared at **98,304** (the real Strata window) and the CPU backends at
+65,536, which is all they run. `context_length` must match the backend, not a
+copy-pasted default: over-declaring it makes Hermes skip compressions it needs.
+The full model catalog, the on-demand GPU switch and the per-client setup live
+in [GATEWAY.md](GATEWAY.md).
 
 ## 2. Keep the key out of the config
 
-`api_key: ${IA_API_KEY}` expands from the environment, so the real value lives
-in `~/.hermes/.env` — never in `config.yaml`, which is the file most likely to
-be copied, diffed or committed:
+`api_key: ${VENATOR_QWEN_API_KEY}` expands from the environment, so the real
+value lives in `~/.hermes/.env` — never in `config.yaml`, which is the file most
+likely to be copied, diffed or committed:
 
 ```bash
-echo 'IA_API_KEY=the-key-from-/etc/ia/api-key' >> ~/.hermes/.env
+echo 'VENATOR_QWEN_API_KEY=the-key-from-/etc/ia-gateway-keys' >> ~/.hermes/.env
 chmod 600 ~/.hermes/.env
 ```
 
-The router accepts the same key from `/etc/ia/api-key` or
-`$IA_API_KEY`; see `router.py::_load_api_key`.
+The gateway accepts one key and injects the per-backend key itself, so the
+agent never needs the embedding server's separate key.
 
 ## 3. Give the agent memory over MCP
 
@@ -98,7 +102,7 @@ do to the agent. They live next to the provider definition:
 ```yaml
 providers:
   venator:
-    api: http://192.0.2.10:8090/v1   # your router, via Tailscale
+    api: http://<router-host>:8090/v1   # your router, via Tailscale
     api_key: ${IA_API_KEY}
     transport: openai_chat
     request_timeout_seconds: 900       # hard ceiling for the whole request
@@ -178,7 +182,7 @@ decode speed. For interactive use, favour models that stay loaded.
 Full breakdown with per-turn prefill/decode numbers:
 [BENCHMARKS.md → Latency through an agent](BENCHMARKS.md#latency-through-an-agent-what-you-actually-feel).
 
-## Context compression on a 64K local model
+## Context compression on a 96K local model
 
 Long sessions eventually hit Hermes' context compression: it asks the model
 for a summary of the middle of the conversation and replaces it. On this
@@ -189,25 +193,46 @@ The Hermes side is one setting:
 
 ```yaml
 compression:
-  threshold_tokens: 36000   # the cap Hermes actually honours
-  protect_last_n: 10        # a shorter verbatim tail frees more per compaction
+  threshold_tokens: 60000   # the cap Hermes actually honours
+  protect_last_n: 8         # a shorter verbatim tail frees more per compaction
+  protect_first_n: 3
 ```
 
 **`threshold` alone does nothing here.** Hermes raises any `threshold` below
-75% to 75% for windows under 512K tokens, then caps the result at 85%: with
-`context_length: 65536`, `threshold: 0.35` still fires at **55,705 tokens**
-(`"effective_threshold":55705` in `agent.log`). By then the summary is
-expensive and decode has dropped to ~8.7 tok/s (measured at 54K of context,
-against ~28 tok/s on a short one). `threshold_tokens` is an absolute cap that
-bypasses that floor.
+75% to 75% for windows under 512K tokens, then caps the result at 85%. With
+the 96K window the 75% floor is **73,728 tokens**: by then a summary costs
+more than 9 minutes of prefill and decode has dropped well below short-context
+speed. `threshold_tokens` is an absolute cap that bypasses that floor, and
+60,000 is the value measured here (see *What a compression costs* below).
 
 **Do not set it too low either.** After a compaction Hermes keeps its base
-prompt (identity plus tool schemas: the first turn of a session arrives with
-22,952 tokens, ~21K of them fixed), the protected tail and the summary
-(~2–3K). If the threshold sits below that sum, compression can never get
-under it and fires on every turn. With `protect_last_n: 20` the
-post-compaction size measured 27–31K, so a 20K threshold is unreachable;
-36K with a 10-message tail is the working value here.
+prompt (identity plus tool schemas), the protected tail and the summary. On
+this build the base prompt of a first turn is **14,911–16,406 tokens** (tool
+schemas included), the tail depends on `protect_last_n`, and the summaries
+measured here run 3.5–4.7K tokens. That floors the post-compaction request
+around **20–24K**. A threshold below that can never be satisfied and fires on
+every turn; 60,000 leaves room for a real conversation between compressions.
+
+**The first turn is not compressed.** A session that opens with one huge
+message (a pasted log, a whole document) is sent as-is: with only three
+messages on record, `protect_first_n: 3` protects the whole conversation, the
+compressor reports *"Compression made no progress"* in 27 ms and the request
+goes out at full size. Measured: a 79,753-token first message took **583 s**
+(9 m 43 s) and returned normally — under the 96K window it completes, it just
+pays the whole prefill. Compressing that first turn would need
+`protect_first_n: 1` and is not what this stack configures.
+
+**What a compression costs here (measured 2026-12-16).** A real multi-turn
+session crossed the gate at 61,063 estimated tokens: the auxiliary summary call
+took **239.4 s**, total compression 241.1 s, reclaiming 28,776 tokens and
+leaving the next request at 21,775 tokens (answered in 48.1 s). The whole turn,
+compression included, was **289.7 s**. A turn where the protected tail still
+covered the only large message was skipped in 27 ms with no progress; the next
+turn compacted normally. Raw log:
+[`evidence/2026-12-16-hermes-compression.log`](evidence/2026-12-16-hermes-compression.log)
+and the scaling tables in [BENCHMARKS.md](BENCHMARKS.md#96k-on-strata-and-the-same-work-through-hermes--2026-12-16).
+The cost is the summariser's own output, not the re-read: its prompt was 3,702
+tokens and still took 239 s.
 
 **Limit the summary's reasoning, do not switch it off.** Ornith thinks
 before it writes. Hermes sends the summary without `max_tokens` on purpose and
@@ -271,7 +296,7 @@ Anything OpenAI-compatible works unchanged:
 - **Anything with `OPENAI_BASE_URL`** — export it and go:
 
 ```bash
-export OPENAI_BASE_URL=http://192.0.2.10:8090/v1
+export OPENAI_BASE_URL=http://<router-host>:8090/v1
 export OPENAI_API_KEY="$IA_API_KEY"
 ```
 
