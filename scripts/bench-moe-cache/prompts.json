@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "nota": "Datos inventados. No usar casos reales de clientes en la IA local.",
+  "prompts": [
+    {
+      "id": "resumen_cliente",
+      "tipo": "rubrica",
+      "sistema": "Eres asistente de una agencia web. Respondes en espanol neutro, breve y sin adornos.",
+      "texto": "Resume en 5 vinetas el siguiente correo para el equipo de proyecto, sin inventar datos:\n\nHola, soy Marta Ruiz de Panaderia El Trigal. Necesitamos renovar la web antes del 15 de marzo porque perdemos ventas por telefono. Tenemos 3 sucursales y queremos pedidos online con pago con tarjeta. Presupuesto: hasta 4.500 USD. Tambien queremos que se vea bien en celular y que aparezca en Google.",
+      "max_tokens": 400
+    },
+    {
+      "id": "clasificacion",
+      "tipo": "exacta",
+      "sistema": "Clasificas correos. Respondes SOLO con una de estas etiquetas: VENTA, SOPORTE, FACTURACION, SPAM.",
+      "texto": "Correo: 'Buenas, la semana pasada pague la factura 4471 y me siguen cobrando dos veces. Necesito la devolucion del cargo duplicado.'",
+      "esperado": "FACTURACION",
+      "max_tokens": 20
+    },
+    {
+      "id": "extraccion_json",
+      "tipo": "json",
+      "sistema": "Extraes datos de correos. Respondes SOLO con JSON valido, sin texto adicional.",
+      "texto": "Extrae nombre, email, empresa, ciudad, presupuesto_usd (numero), fecha_limite (AAAA-MM-DD) y pagos_online (booleano) de este correo:\n\nHola, soy Jorge Medina de Talleres Medina en Rosario. Mi correo es jorge@talleresmedina.com.ar. Queremos una web con turnos online y pago con tarjeta antes del 30 de abril. Podemos pagar unos 2.800 dolares.",
+      "esperado": {
+        "nombre": "Jorge Medina",
+        "email": "jorge@talleresmedina.com.ar",
+        "empresa": "Talleres Medina",
+        "ciudad": "Rosario",
+        "presupuesto_usd": 2800,
+        "fecha_limite": "2026-04-30",
+        "pagos_online": true
+      },
+      "max_tokens": 300
+    },
+    {
+      "id": "correo",
+      "tipo": "rubrica",
+      "sistema": "Escribes correos profesionales en espanol neutro. Maximo 120 palabras.",
+      "texto": "Escribe un correo a un cliente que pidio una web con tienda online y cuyo presupuesto es la mitad de lo necesario. Propon una alternativa realista (catalogo sin pago online) sin perder al cliente.",
+      "max_tokens": 400
+    },
+    {
+      "id": "codigo",
+      "tipo": "codigo",
+      "sistema": "Escribes Python 3. Respondes solo con el codigo, sin explicaciones.",
+      "texto": "Escribe una funcion contar_palabras(texto: str) -> dict[str, int] que devuelva la frecuencia de palabras en minusculas, ignorando signos de puntuacion y palabras vacias ('el', 'la', 'de', 'y', 'que'). Debe funcionar con acentos.",
+      "max_tokens": 700,
+      "verificador": "codigo_contar_palabras"
+    },
+    {
+      "id": "razonamiento",
+      "tipo": "exacta",
+      "sistema": "Resuelves el problema paso a paso y terminas con 'Respuesta: HH:MM'.",
+      "texto": "Un tren sale de A a las 14:00 a 80 km/h hacia B. Otro sale de B a las 14:30 a 100 km/h hacia A. La distancia entre A y B es 400 km. A que hora se cruzan?",
+      "esperado": "17:00",
+      "max_tokens": 600
+    }
+  ]
+}
