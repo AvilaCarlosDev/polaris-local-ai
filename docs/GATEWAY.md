@@ -37,7 +37,7 @@ because both peers are on the same tailnet.
 
 | model id | backend | context | notes |
 |---|---|---|---|
-| `qwen4-35b-a3b` | :8084 | 65536 | workhorse, vision (`mmproj-F16`), MTP decoding, 19-27 tok/s |
+| `qwen4-35b-a3b` | :8084 | 98304 | workhorse on Strata, vision, native MTP, 20-25 tok/s, 1 slot |
 | `ornith-9b` | :8082 | 65536 | CPU, background work, ~7.5 tok/s |
 | `ornith-9b-gpu` | :8087 | 65536 | GPU on demand, ~29 tok/s |
 | `qwen3.5-4b` | :8083 | 65536 | gatekeeper, ~13 tok/s |
@@ -89,18 +89,22 @@ model:
   provider: custom:ia-venator
   base_url: http://<gateway-host>:8096/v1
   api_mode: chat_completions
-  context_length: 65536
+  context_length: 98304
 custom_providers:
   - name: ia-venator
     base_url: http://<gateway-host>:8096/v1
     api_key: ${VENATOR_QWEN_API_KEY}
     model: qwen4-35b-a3b
-    context_length: 65536
+    context_length: 98304
     api_mode: chat_completions
 ```
 
-Hermes refuses any model whose context window is under **64K**, so every
-backend that Hermes may use is served at 65536. Switch models with
+Hermes refuses any model whose context window is under **64K**. The 35B is
+served at **98,304** (its real Strata window); the CPU backends stay at
+65,536, which is all they were sized for. Set `context_length` per model to
+the value the backend actually runs, not to the gateway's advertised figure for
+the 35B: a client that believes in more window than the engine has will fail
+mid-turn instead of compressing early. Switch models with
 `hermes chat -m <model id>`; `/model` lists them.
 
 ### Pi — `~/.pi/agent/models.json`
@@ -113,7 +117,7 @@ backend that Hermes may use is served at 65536. Switch models with
       "api": "openai-completions",
       "apiKey": "<gateway key>",
       "models": [
-        { "id": "qwen4-35b-a3b", "input": ["text", "image"], "contextWindow": 65536, "maxTokens": 8192,
+        { "id": "qwen4-35b-a3b", "input": ["text", "image"], "contextWindow": 98304, "maxTokens": 8192,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 } },
         { "id": "ornith-9b", "contextWindow": 65536, "maxTokens": 8192,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 } }

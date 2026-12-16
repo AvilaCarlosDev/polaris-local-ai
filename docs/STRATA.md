@@ -35,6 +35,14 @@ On this exact box that means:
   repeated 7,938-token prompt
 - **vision**: an invoice read in 11–15 s through the same endpoint
 
+Scaling was re-measured on 2026-12-16, after the gateway and Hermes were
+aligned to the real 98,304 window: cold prefill is linear at **~190 t/s** to
+62K tokens (5 m 22 s at 61,860), warm prefix reuse is 0.4–1.0 s, and decode
+holds 20–25 t/s at every size. Through an agent, though, the engine is no
+longer the bottleneck: Hermes adds a fixed ~15K-token base prompt, a
+partial cross-session cache and a ~4-minute compression at the 60K threshold.
+Details and raw rows: [BENCHMARKS.md](BENCHMARKS.md#96k-on-strata-and-the-same-work-through-hermes--2026-12-16).
+
 What it costs: ~13 GiB of RAM stays resident, a cold start is slow by design
 (the engine loads experts before it answers), and the CPU expert pool takes
 the cores the small models need, so it is capped at `--pool-workers 3` when

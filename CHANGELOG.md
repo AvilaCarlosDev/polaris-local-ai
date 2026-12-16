@@ -17,9 +17,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Context 65,536 → 98,304; vision moved to the elastic CPU tower that ships
   with the port. llama.cpp keeps the 9B, the 4B Portero and the embeddings.
   Full recipe, config, traps and rollback: [docs/STRATA.md](docs/STRATA.md).
+- **Clients now declare the real 96K window.** The gateway catalog reports
+  `qwen4-35b-a3b` at `98304` (descriptions corrected: Strata, single slot), and
+  Hermes sets `context_length: 98304` in the model, the provider and the model
+  map, plus `compression.threshold_tokens: 60000` (was 45,000) and
+  `protect_last_n: 8`. Over-declaring the window made Hermes skip the
+  compressions it needed; see [docs/HERMES.md](docs/HERMES.md).
 
 ### Added
 
+- **Measured 96K behaviour and the agent path** (2026-12-16): the gateway now
+  advertises `qwen4-35b-a3b` at 98,304 with real descriptions, Hermes runs
+  `context_length: 98304` and `compression.threshold_tokens: 60000`. Cold
+  prefill is linear at ~190 t/s (61,860 tokens = 322 s), warm reuse is 0.4–1.0 s,
+  and the same 12-task battery scores 12/12 direct (median 10.2 s) and 12/12
+  through Hermes (median 58.6 s). A real Hermes compression at 61,063 tokens
+  took 241 s, reclaimed 28,776 tokens and left the next request at 21,775.
+  Tables: [docs/BENCHMARKS.md](docs/BENCHMARKS.md#96k-on-strata-and-the-same-work-through-hermes--2026-12-16);
+  raw logs in `docs/evidence/2026-12-16-*`.
 - `systemd/ia-strata.service`: the engine as a unit, next to the llama.cpp
   ones. The container needs `/dev/kfd` plus the render nodes; without it the
   runtime fails with no useful message.
