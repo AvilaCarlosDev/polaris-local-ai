@@ -16,8 +16,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1600, 900
-SCALE = 16.0
-CX, CY = 900.0, 540.0
+SCALE = 14.5
+CX, CY = 900.0, 545.0
 COS30, SIN30 = 0.8660254, 0.5
 FPS = 30
 FRAMES = 870  # 29 s
@@ -64,8 +64,9 @@ GULL = (58, 66, 78)
 
 VOXELS = {}
 SEA_TOP = set()
-SEA_R = 28.0
-ISLAND = (-16, 11)
+SEA_R = 31.0
+ISLAND = (-19, 12)
+SHIP = (2, -3)
 
 
 def rot(x, y, th):
@@ -106,12 +107,12 @@ def build_sea():
 
 
 def build_castle_island(cx, cy):
-    r = 4.8
-    for x in range(-6, 7):
-        for y in range(-6, 7):
+    r = 8.5
+    for x in range(-10, 11):
+        for y in range(-10, 11):
             d = math.hypot(x + 0.5, y + 0.5)
             if d <= r:
-                if d > 3.6:
+                if d > 6.9:
                     put(cx + x, cy + y, 0, SAND)
                 else:
                     put(cx + x, cy + y, 0, GRASS if (x + y) % 2 else GRASS_D)
@@ -119,61 +120,95 @@ def build_castle_island(cx, cy):
                     put(cx + x, cy + y, -k, DIRT if k == 1 else STONE)
 
     # cherry blossom tree on the left of the castle
-    tx, ty = cx - 3, cy - 2
-    for z in range(1, 4):
+    tx, ty = cx - 4, cy - 3
+    for z in range(1, 5):
         put(tx, ty, z, WOOD_D)
     for dx in range(-2, 3):
         for dy in range(-2, 3):
             if abs(dx) + abs(dy) <= 3:
-                put(tx + dx, ty + dy, 4, PINK if (dx + dy) % 2 else PINK_D)
+                put(tx + dx, ty + dy, 5, PINK if (dx + dy) % 2 else PINK_D)
                 if abs(dx) + abs(dy) <= 2:
-                    put(tx + dx, ty + dy, 5, PINK if (dx + dy) % 2 else PINK_D)
-    put(tx, ty, 6, PINK)
+                    put(tx + dx, ty + dy, 6, PINK if (dx + dy) % 2 else PINK_D)
+    put(tx, ty, 7, PINK)
 
-    # Asian-style castle: stone plinth, white walls, red beams, two teal roofs
+    # Asian-style castle: stone plinth, white walls, red beams, three teal roofs
     px, py = cx + 1, cy + 1
-    for dx in range(-3, 4):
-        for dy in range(-3, 4):
+    for dx in range(-4, 5):
+        for dy in range(-4, 5):
             put(px + dx, py + dy, 1, STONE if (dx + dy) % 2 else shade(STONE, 0.88))
-    for z in (2, 3, 4):
+
+    # tier 1: 7x7 walls, z=2..5
+    for z in range(2, 6):
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                if abs(dx) != 3 and abs(dy) != 3:
+                    continue
+                pillar = (abs(dx) == 3 and abs(dy) == 3) or dx == 0 or dy == 0
+                if pillar:
+                    c = RED_D if z != 3 else RED
+                elif z in (2, 5):
+                    c = RED_D
+                else:
+                    c = WALL if (dx + dy) % 2 else shade(WALL, 0.92)
+                window = (z in (3, 4) and not pillar and
+                          ((abs(dx) == 3 and dy in (-2, -1, 1, 2)) or
+                           (abs(dy) == 3 and dx in (-2, -1, 1, 2))))
+                put(px + dx, py + dy, z, GLASS if window else c)
+    # tier-1 roof: 9x9 overhang with upturned corners
+    for dx in range(-4, 5):
+        for dy in range(-4, 5):
+            if abs(dx) + abs(dy) <= 7:
+                put(px + dx, py + dy, 6, ROOF if (dx + dy) % 2 else ROOF_L)
+    for dx, dy in ((-4, -4), (-4, 4), (4, -4), (4, 4)):
+        put(px + dx, py + dy, 6, ROOF_L)
+        put(px + dx, py + dy, 7, ROOF_L)
+
+    # tier 2: 5x5 walls, z=7..9
+    for z in range(7, 10):
         for dx in range(-2, 3):
             for dy in range(-2, 3):
-                if abs(dx) == 2 or abs(dy) == 2:
-                    corner = abs(dx) == 2 and abs(dy) == 2
-                    if corner or (dx == 0 and abs(dy) == 2) or (dy == 0 and abs(dx) == 2):
-                        c = RED_D if z != 3 else RED
-                    elif z == 4:
-                        c = RED_D
-                    else:
-                        c = WALL if (dx + dy) % 2 else shade(WALL, 0.92)
-                    if z == 3 and ((abs(dx) == 2 and dy in (-1, 1)) or
-                                   (abs(dy) == 2 and dx in (-1, 1))):
-                        c = GLASS
-                    put(px + dx, py + dy, z, c)
-    # tier-1 roof with upturned corners
+                if abs(dx) != 2 and abs(dy) != 2:
+                    continue
+                pillar = (abs(dx) == 2 and abs(dy) == 2) or dx == 0 or dy == 0
+                if pillar:
+                    c = RED_D if z != 8 else RED
+                elif z in (7, 9):
+                    c = RED_D
+                else:
+                    c = WALL if (dx + dy) % 2 else shade(WALL, 0.92)
+                window = (z == 8 and not pillar and
+                          ((abs(dx) == 2 and dy in (-1, 1)) or
+                           (abs(dy) == 2 and dx in (-1, 1))))
+                put(px + dx, py + dy, z, GLASS if window else c)
+    # tier-2 roof: 7x7 with upturned corners
     for dx in range(-3, 4):
         for dy in range(-3, 4):
-            if abs(dx) + abs(dy) <= 6:
-                put(px + dx, py + dy, 5, ROOF if (dx + dy) % 2 else ROOF_L)
+            put(px + dx, py + dy, 10, ROOF if (dx + dy) % 2 else ROOF_L)
     for dx, dy in ((-3, -3), (-3, 3), (3, -3), (3, 3)):
-        put(px + dx, py + dy, 5, ROOF_L)
-        put(px + dx, py + dy, 6, ROOF_L)
-    # tier-2 walls
-    for z in (6, 7):
-        for dx in range(-1, 2):
-            for dy in range(-1, 2):
-                if abs(dx) == 1 or abs(dy) == 1:
-                    put(px + dx, py + dy, z, RED_D if z == 7 else WALL)
-    # tier-2 roof + gold spire
+        put(px + dx, py + dy, 10, ROOF_L)
+        put(px + dx, py + dy, 11, ROOF_L)
+
+    # tier 3: 3x3 walls, z=11..12
+    for dx in range(-1, 2):
+        for dy in range(-1, 2):
+            if dx == 0 and dy == 0:
+                continue
+            if abs(dx) == 1 and abs(dy) == 1:
+                put(px + dx, py + dy, 11, RED_D)
+                put(px + dx, py + dy, 12, RED_D)
+            else:
+                put(px + dx, py + dy, 11, GLASS)
+                put(px + dx, py + dy, 12, RED_D)
+    # tier-3 roof: 5x5 with upturned corners + gold spire
     for dx in range(-2, 3):
         for dy in range(-2, 3):
-            put(px + dx, py + dy, 8, ROOF if (dx + dy) % 2 else ROOF_L)
+            put(px + dx, py + dy, 13, ROOF if (dx + dy) % 2 else ROOF_L)
     for dx, dy in ((-2, -2), (-2, 2), (2, -2), (2, 2)):
-        put(px + dx, py + dy, 8, ROOF_L)
-        put(px + dx, py + dy, 9, ROOF_L)
-    put(px, py, 9, GOLD)
-    put(px, py, 10, GOLD_D)
-    put(px, py, 11, GOLD)
+        put(px + dx, py + dy, 13, ROOF_L)
+        put(px + dx, py + dy, 14, ROOF_L)
+    put(px, py, 14, GOLD)
+    put(px, py, 15, GOLD_D)
+    put(px, py, 16, GOLD)
 
 
 def hull_hw(x):
@@ -212,8 +247,10 @@ SAIL_ART = (
 def build_ship(frame):
     bob = 0.42 * math.sin(frame * 0.12)
 
+    sx, sy = SHIP
+
     def sp(x, y, z, c):
-        put(x, y, z + bob, c)
+        put(x + sx, y + sy, z + bob, c)
 
     # hull shell + deck
     for x in range(-12, 13):
@@ -342,12 +379,14 @@ def build(frame):
 
 
 def water_color(x, y, frame):
+    sx, sy = SHIP
     # wake trailing behind the ship (-x) and bow foam (+x)
-    if -27 <= x <= -11:
-        center = 1.4 * math.sin(x * 0.35 + frame * 0.06)
-        if abs(y - center) < 1.2 + (x + 27) * 0.08 and ((x + frame // 5) % 4 < 2):
+    if sx - 29 <= x <= sx - 11:
+        center = sy + 1.4 * math.sin(x * 0.35 + frame * 0.06)
+        behind = x - (sx - 29)
+        if abs(y - center) < 1.2 + behind * 0.08 and ((x + frame // 5) % 4 < 2):
             return FOAM
-    if 12 <= x <= 20 and abs(y) < 2.5:
+    if sx + 12 <= x <= sx + 20 and abs(y - sy) < 2.5:
         if (x * 13 + y * 7 + frame // 3) % 5 == 0:
             return FOAM
     ph = math.sin(x * 0.55 + y * 0.45 + frame * 0.14)

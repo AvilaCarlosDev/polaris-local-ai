@@ -19,8 +19,8 @@ engine for OpenCode, Hermes Agent and Pi.
 
 **What you are watching:** a demo scene rendered and encoded on the RX 580. It shows the box doing real work end to end, not a model output by itself.
 
-<p align="center"><img src="docs/media/hero-scene-preview.webp" width="720" alt="STRAW HAT VOYAGE: a voxel pirate ship with a lion figurehead and a straw-hat emblem on the main sail, a tiny crew on deck, and an Asian-style castle island with cherry blossom on the sea, orbited by the camera"><br>
-<sub>STRAW HAT VOYAGE — 8 s loop of the 870-frame / 29 s render from <code>scripts/hero-scene.py</code> (Pillow only, no model). The <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4">v0.2.0 clip</a> is the earlier FLOATING ISLAND MIRAGE render</sub></p>
+<p align="center"><img src="docs/media/hero-scene-preview.webp" width="720" alt="STRAW HAT VOYAGE: a voxel pirate ship with a lion figurehead and a straw-hat emblem on the main sail, a tiny crew on deck, sailing next to an island with a three-roof Asian-style castle and cherry blossom on the sea, orbited by the camera"><br>
+<sub>STRAW HAT VOYAGE — 29 s loop (870 frames rendered at 1600×900 with <code>scripts/hero-scene.py</code>; procedural voxels with Pillow; the model of the stack is <code>qwen4-35b-a3b</code> on the Strata gfx803 port). The <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4">v0.2.0 clip</a> is the earlier FLOATING ISLAND MIRAGE render</sub></p>
 
 **Second clip:** what the production gateway serves today — `qwen4-35b-a3b` on the Strata gfx803 port, `ornith-9b`, `ornith-9b-gpu` and `qwen3.5-4b` on llama.cpp, `qwen3-embedding-0.6b`, and SD 3.5 Medium for images — with the December numbers measured on the RX 580. Everything runs on the machine; nothing leaves it.
 
