@@ -4,7 +4,7 @@
 
 <p align="center">
 <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/actions/workflows/ci.yml"><img src="https://github.com/AvilaCarlosDev/polaris-local-ai/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/AvilaCarlosDev/polaris-local-ai" alt="Licencia: MIT"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="Licencia: MITNC-1.0"></a>
 <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases"><img src="https://img.shields.io/github/v/release/AvilaCarlosDev/polaris-local-ai" alt="Release"></a>
 <a href="docs/HARDWARE.md"><img src="https://img.shields.io/badge/AMD-RX%20580%208%20GB-orange" alt="Corre en AMD RX 580 8 GB"></a>
 </p>
@@ -262,5 +262,8 @@ setup.sh               Instalador de una sola ejecución
   **ISTA-DASLab** — las familias de modelos usadas acá; cada una con su propia
   licencia.
 
-Este repositorio tiene licencia MIT. Los pesos de los modelos **no** están
-incluidos y conservan sus propias licencias.
+Este repositorio está disponible como código fuente bajo **MITNC-1.0**
+(MIT + No Claude, de [the-shop/mitnc](https://github.com/the-shop/mitnc)):
+términos estilo MIT para todos excepto Anthropic, PBC — ver [LICENSE](LICENSE).
+No es open source OSI. Los pesos de los modelos **no** están incluidos y
+conservan sus propias licencias.

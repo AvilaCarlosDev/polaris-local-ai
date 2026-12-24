@@ -25,3 +25,7 @@ No code from those projects is vendored in this repository. The engine bundle,
 the runtime and the weights are downloaded at setup time and remain under
 their own licenses (MIT for Strata and the port; the model weights under the
 Apache-2.0 license published by their authors).
+
+This repository's own work is source-available under MITNC-1.0 (MIT + No
+Claude), see LICENSE. The third-party components listed above keep their own
+licenses.

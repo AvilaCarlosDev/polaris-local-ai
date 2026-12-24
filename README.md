@@ -4,7 +4,7 @@
 
 <p align="center">
 <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/actions/workflows/ci.yml"><img src="https://github.com/AvilaCarlosDev/polaris-local-ai/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/AvilaCarlosDev/polaris-local-ai" alt="License: MIT"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0"></a>
 <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases"><img src="https://img.shields.io/github/v/release/AvilaCarlosDev/polaris-local-ai" alt="Release"></a>
 <a href="docs/HARDWARE.md"><img src="https://img.shields.io/badge/AMD-RX%20580%208%20GB-orange" alt="Runs on AMD RX 580 8 GB"></a>
 </p>
@@ -255,5 +255,7 @@ setup.sh               One-shot installer
 - **[Qwen](https://qwen.ai/)**, **Google DeepMind (Gemma 4)**, **Ornith**,
   **ISTA-DASLab** — model families used here; each carries its own licence.
 
-This repository is MIT-licensed. Model weights are **not** included and keep
-their own licences.
+This repository is source-available under **MITNC-1.0** (MIT + No Claude, by
+[the-shop/mitnc](https://github.com/the-shop/mitnc)): MIT-style terms for
+everyone except Anthropic, PBC — see [LICENSE](LICENSE). It is not OSI open
+source. Model weights are **not** included and keep their own licences.
