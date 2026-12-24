@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **License: MITNC-1.0** (MIT + No Claude, by
+  [the-shop/mitnc](https://github.com/the-shop/mitnc)). The repository is
+  source-available, not OSI open source: MIT-style terms for everyone except
+  Anthropic, PBC. `LICENSE`, `NOTICE` and both READMEs were updated (badge
+  `License-MITNC--1.0-red`); model weights and third-party components keep
+  their own licenses. Published releases keep the license they shipped with.
+- **Hero scene redrawn as STRAW HAT VOYAGE** (`scripts/hero-scene.py`, 870
+  frames at 1600×900, 29 s): a voxel pirate ship with a lion figurehead and a
+  straw-hat emblem on the main sail, sailing beside an island with a larger
+  three-roof Asian-style castle and cherry blossom. Island radius 6.8 → 8.5,
+  sea radius 31, ship moved so both stay apart and the spire clears the title
+  bar. `docs/media/hero-scene-preview.webp` is now the full 29 s loop (290
+  frames, 10 fps, 4.0 MB); the README captions name the stack model
+  (`qwen4-35b-a3b` on the Strata gfx803 port) and state that the scene is
+  procedural Pillow with no model.
 - **The 35B engine is Strata** (v0.2.30, engine 0.1.79) through the community
   gfx803 port, with the production finetune (Swift-Qwen4-35B-A3B GSQ-RCO
   IQ3_S) packed for it. Same `qwen4-35b-a3b` name on the router, so no client

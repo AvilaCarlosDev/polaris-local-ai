@@ -18,10 +18,10 @@ gfx803; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` sobre **llama.cpp**
 Medium para imágenes. Sirve como motor de inferencia para OpenCode, Hermes
 Agent y Pi.
 
-**Lo que estás viendo:** una escena de demostración renderizada y codificada en la RX 580. Muestra el equipo haciendo trabajo real de principio a fin, no la salida de un modelo por sí sola.
+**Lo que estás viendo:** una escena de demostración renderizada y codificada en la máquina de referencia — vóxeles procedurales dibujados con Pillow, sin modelo. Muestra el equipo haciendo trabajo real de principio a fin, no la salida de un modelo por sí sola.
 
-<p align="center"><img src="docs/media/hero-scene-preview.webp" width="720" alt="STRAW HAT VOYAGE: barco pirata voxel con mascaron de león y sombrero de paja en la vela mayor, tripulación diminuta en cubierta y una isla con un castillo asiático de tres tejados y cerezo en flor sobre el mar, con la cámara orbitando"><br>
-<sub>STRAW HAT VOYAGE — bucle de 29 s (870 fotogramas renderizados a 1600×900 con <code>scripts/hero-scene.py</code>; vóxeles procedurales con Pillow; el modelo del stack es <code>qwen4-35b-a3b</code> sobre el port Strata gfx803). El <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4">clip de v0.2.0</a> es el render anterior, FLOATING ISLAND MIRAGE</sub></p>
+<p align="center"><img src="docs/media/hero-scene-preview.webp" width="720" alt="STRAW HAT VOYAGE: barco pirata voxel con mascarón de león y sombrero de paja en la vela mayor, tripulación diminuta en cubierta y una isla con un castillo asiático de tres tejados y cerezo en flor sobre el mar, con la cámara orbitando"><br>
+<sub>STRAW HAT VOYAGE — bucle de 29 s (870 fotogramas renderizados a 1600×900 con <code>scripts/hero-scene.py</code>; vóxeles procedurales con Pillow, sin modelo; el modelo del stack es <code>qwen4-35b-a3b</code> sobre el port Strata gfx803). El <a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4">clip de v0.2.0</a> es el render anterior, FLOATING ISLAND MIRAGE</sub></p>
 
 **Segundo clip:** lo que sirve hoy el gateway de producción — `qwen4-35b-a3b` en el port Strata gfx803, `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` en llama.cpp, `qwen3-embedding-0.6b` y SD 3.5 Medium para imágenes — con los números de diciembre medidos en la RX 580. Todo corre en la máquina; nada sale de ella.
 
