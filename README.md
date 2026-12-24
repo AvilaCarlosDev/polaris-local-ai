@@ -11,7 +11,7 @@
 
 **A full local AI stack — text, vision and image generation — on an AMD Radeon
 RX 580 2048SP (8 GB VRAM) with 32 GB of RAM.** No cloud, no API bills. It also
-serves as the inference engine for an AI coding/assistant agent (Hermes Agent).
+serves as the inference engine for AI coding/assistant agents (OpenCode, Hermes Agent).
 
 **What you are watching:** a demo scene rendered and encoded on the RX 580. It shows the box doing real work end to end, not a model output by itself.
 
@@ -41,15 +41,15 @@ still a very common card — is out of scope for it.
 
 This stack does not care. It runs over **Vulkan through Mesa's RADV driver**,
 which supports Polaris perfectly, and leans on **32 GB of system RAM** for the
-models that do not fit in 8 GB of VRAM. The result: seven text/vision models —
-up to two 35 B MoE models with 3 B active — and two image models, all reachable
-through a single OpenAI-compatible endpoint.
+models that do not fit in 8 GB of VRAM. The result: seven text/vision models
+(nine ids) — up to two 35 B MoE models with 3 B active — and SD 3.5 Medium for
+images, all reachable through a single OpenAI-compatible endpoint.
 
 ## What you get
 
 | | |
 |---|---|
-| **Text** | 6 model families, including Qwen3.5 9B and Gemma 4 26B-A4B, swapped on demand |
+| **Text** | 7 text/vision models (9 ids): Qwen2.5 Coder 1.5 B, Qwen2.5-VL 3 B, Ornith 1.5 9 B, Qwen3.5 9 B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B and Ornith 1.5 35B-A3B, swapped on demand |
 | **Vision** | Qwen2.5-VL 3 B, Qwen3.5 9 B and Gemma 4 with their mmproj projectors |
 | **Images** | SD 3.5 Medium through stable-diffusion.cpp, loaded on demand and released before text resumes |
 | **API** | One OpenAI-compatible endpoint, one API key, 9 text/vision ids + image generation |
@@ -80,10 +80,28 @@ along the way are in [`docs/`](docs/):
 > llama.cpp. Numbers, config and the traps that cost real time are in
 > [STRATA.md](docs/STRATA.md).
 
-## Latest results — October 25–26
+## Latest results
 
 Measured on this machine, raw rows in [`docs/evidence/`](docs/evidence/).
 Full tables in [BENCHMARKS.md](docs/BENCHMARKS.md).
+
+### December 2026 — Strata on gfx803, MTP and a 96K window
+
+| What | Measured on the RX 580 |
+|---|---|
+| 35B MoE prefill, 7,938 tokens | **105 → 177 tok/s** (llama.cpp → Strata) |
+| 35B MoE decode | **17.9 → 26.9 tok/s** |
+| Cold 1,439-token prompt | **16.1 → 158.5 tok/s** prefill (89.6 s → 9.1 s) |
+| Repeated 7,938-token prefix | **99–429 ms** (7,933 of 7,937 tokens reused) |
+| MTP speculative decoding (`draft-mtp`, n=2) | code 400 tok **18.8 → 26.6 tok/s**; edit **18.6 → 24.8 tok/s** |
+| 96K context | prefill ~190 tok/s, linear: 61,860-token cold prompt 322 s; warm prefix 0.45 s; decode 20–25 tok/s |
+| Quality battery (12 graded tasks) | **12/12** direct and **12/12** through Hermes; median 10.2 s direct vs 58.6 s through Hermes |
+| Hermes compression at 60K tokens | **241.1 s**; 28,776 tokens reclaimed; whole turn 289.7 s |
+
+Details: [STRATA.md](docs/STRATA.md) and
+[BENCHMARKS.md](docs/BENCHMARKS.md#strata-on-gfx803--2026-12-14).
+
+### October 25–26 — agent matrix and model choices
 
 **Agent task matrix** — five coding/extraction tasks scored by hidden graders,
 same tasks for every model:
@@ -183,11 +201,13 @@ ia-models --json        # raw list for scripts
 |---|---|---|
 | `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (and a `-nothink` variant) | chat, summaries, code |
 | `vision` | Qwen2.5-VL 3 B | the job involves an image |
-| `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (and an `-ngram` variant), 3 B active | agent work, long prompts, code edits |
-| `imagen` | SD 3.5 Medium | you want a picture |
+| `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (and an `-ngram` variant), Qwen3.5 9B, Gemma 4 26B-A4B, 3 B active | agent work, long prompts, code edits, vision |
+| `imagen` | SD 3.5 Medium (id `sd35`, alias `imagen`) | you want a picture |
 | `audio` | whisper medium | transcription — its own service, listed only when installed |
 
-The categories come from the endpoint itself (`GET /v1/models`), so the list
+Qwen3.5 9B and Gemma 4 26B-A4B also read images through their `mmproj`
+projectors; they are listed under `multitarea`. The categories come from the
+endpoint itself (`GET /v1/models`), so the list
 stays truthful: an `*` marks the model loaded right now, and nothing in the
 table can drift away from what the router actually runs. Model-by-model
 trade-offs are in [MODELS.md](docs/MODELS.md).
@@ -211,14 +231,15 @@ setup.sh               One-shot installer
 ## Credits and licence
 
 - **[Strata](https://github.com/Niko1221/Strata)** — MIT, by its author. The
-  inspiration for this project's scope and packaging. Not a fork; no Strata
-  source code is present here.
-- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — the text and vision
-  inference engine.
+  inspiration for this project's scope and packaging, and since December 2026
+  the engine for the 35B MoE through the community gfx803 port (credits in
+  [NOTICE](NOTICE)). Not a fork; no Strata source code is present here.
+- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — inference engine for
+  the smaller text/vision models (1.5 B–9 B).
 - **[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)** —
   the image engine.
-- **[Qwen](https://qwen.ai/)**, **Ornith**, **ISTA-DASLab** — model families
-  used here; each carries its own licence.
+- **[Qwen](https://qwen.ai/)**, **Google DeepMind (Gemma 4)**, **Ornith**,
+  **ISTA-DASLab** — model families used here; each carries its own licence.
 
 This repository is MIT-licensed. Model weights are **not** included and keep
 their own licences.

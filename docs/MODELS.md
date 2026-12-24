@@ -1,6 +1,6 @@
 # Models
 
-Seven text/vision models (nine ids) and two image models, all behind one endpoint. The
+Seven text/vision models (nine ids) and one image model (SD 3.5), all behind one endpoint. The
 router picks whichever `model` id you send and swaps the engine if needed.
 
 ## Categories
@@ -119,7 +119,7 @@ your gguf files, or download from the projects that publish them:
 | Ornith 1.5 9 B | its upstream publisher |
 | Ornith 1.5 35B-A3B (`AD-IQ4_XS-IQ3_S`) | its upstream publisher, GGUF by AtomicChat |
 | Qwen3.5 9B and Gemma 4 26B-A4B | Unsloth GGUF conversions |
-| SD 3.5 Medium / SD 1.5 | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) compatible GGUF |
+| SD 3.5 Medium | [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) compatible GGUF |
 
 Each model carries its own licence. Check it before you redistribute.
 

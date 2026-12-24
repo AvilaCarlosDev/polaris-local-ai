@@ -11,8 +11,7 @@
 
 **Una pila de IA completa y local — texto, visión y generación de imágenes — en
 una AMD Radeon RX 580 2048SP (8 GB de VRAM) con 32 GB de RAM.** Sin nube, sin
-facturas de API. También sirve como motor de inferencia para un agente de
-programación/asistente de IA (Hermes Agent).
+facturas de API. También sirve como motor de inferencia para agentes de programación y asistentes de IA (OpenCode, Hermes Agent).
 
 **Lo que estás viendo:** una escena de demostración renderizada y codificada en la RX 580. Muestra el equipo haciendo trabajo real de principio a fin, no la salida de un modelo por sí sola.
 
@@ -43,18 +42,19 @@ RX 580 — todavía muy común — queda fuera de su alcance.
 
 A esta pila eso no le importa. Corre sobre **Vulkan a través del driver RADV de
 Mesa**, que soporta Polaris perfectamente, y se apoya en **32 GB de RAM del
-sistema** para los modelos que no caben en 8 GB de VRAM. El resultado: cinco
-modelos de texto/visión —hasta dos MoE de 35 B con 3 B activos— y dos modelos
-de imagen, todos accesibles a través de un único endpoint compatible con OpenAI.
+sistema** para los modelos que no caben en 8 GB de VRAM. El resultado: siete
+modelos de texto/visión (nueve ids) —hasta dos MoE de 35 B con 3 B activos— y
+SD 3.5 Medium para imágenes, todos accesibles a través de un único endpoint
+compatible con OpenAI.
 
 ## Qué obtienes
 
 | | |
 |---|---|
-| **Texto** | 4 modelos, desde un coder de 1.5 B hasta Qwen3.6-35B-A3B y Ornith 1.5 35B-A3B (MoE, 3 B activos), intercambiados bajo demanda |
-| **Visión** | Qwen2.5-VL 3 B con su proyector mmproj |
-| **Imágenes** | SD 3.5 Medium a través de stable-diffusion.cpp, cargados bajo demanda y liberados antes de volver al texto |
-| **API** | Un endpoint compatible con OpenAI, una API key, 7 ids de texto/visión + generación de imágenes |
+| **Texto** | 7 modelos de texto/visión (9 ids): Qwen2.5 Coder 1.5 B, Qwen2.5-VL 3 B, Ornith 1.5 9 B, Qwen3.5 9 B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B y Ornith 1.5 35B-A3B, intercambiados bajo demanda |
+| **Visión** | Qwen2.5-VL 3 B, Qwen3.5 9 B y Gemma 4 con sus proyectores mmproj |
+| **Imágenes** | SD 3.5 Medium a través de stable-diffusion.cpp, cargada bajo demanda y liberada antes de volver al texto |
+| **API** | Un endpoint compatible con OpenAI, una API key, 9 ids de texto/visión + generación de imágenes |
 | **Selector** | `ia-models` lista todos los ids que sirve el router, agrupados por categoría |
 | **Agente** | Motor backend de OpenCode y Hermes Agent, evaluado con una matriz de tareas y correctores ocultos |
 | **Huella** | Corre en un LXC de Debian sobre un host Proxmox, o en bare metal |
@@ -82,10 +82,28 @@ se rompió en el camino están en [`docs/`](docs/):
 > Portero de 4B y los embeddings siguen en llama.cpp. Números, configuración y
 > las trampas que costaron tiempo real están en [STRATA.md](docs/STRATA.md).
 
-## Últimos resultados — 25 y 26 de octubre
+## Últimos resultados
 
 Medido en esta máquina, con las filas crudas en [`docs/evidence/`](docs/evidence/).
 Las tablas completas están en [BENCHMARKS.md](docs/BENCHMARKS.md).
+
+### Diciembre 2026 — Strata en gfx803, MTP y ventana de 96K
+
+| Qué | Medido en la RX 580 |
+|---|---|
+| Prefill del MoE de 35B, 7.938 tokens | **105 → 177 tok/s** (llama.cpp → Strata) |
+| Decode del MoE de 35B | **17,9 → 26,9 tok/s** |
+| Prompt frío de 1.439 tokens | **16,1 → 158,5 tok/s** de prefill (89,6 s → 9,1 s) |
+| Prefijo de 7.938 tokens repetido | **99–429 ms** (7.933 de 7.937 tokens reutilizados) |
+| Decodificación especulativa MTP (`draft-mtp`, n=2) | código 400 tok **18,8 → 26,6 tok/s**; edición **18,6 → 24,8 tok/s** |
+| Contexto de 96K | prefill ~190 tok/s lineal: prompt frío de 61.860 tokens en 322 s; prefijo tibio 0,45 s; decode 20–25 tok/s |
+| Batería de calidad (12 tareas con corrector) | **12/12** directo y **12/12** vía Hermes; mediana 10,2 s directo vs 58,6 s vía Hermes |
+| Compresión de Hermes a 60K tokens | **241,1 s**; 28.776 tokens recuperados; turno completo 289,7 s |
+
+Detalles: [STRATA.md](docs/STRATA.md) y
+[BENCHMARKS.md](docs/BENCHMARKS.md#strata-on-gfx803--2026-12-14).
+
+### 25 y 26 de octubre — matriz de agentes y elección de modelos
 
 **Matriz de tareas de agente**: cinco tareas de código y extracción, calificadas
 por correctores ocultos, las mismas para todos los modelos:
@@ -185,11 +203,13 @@ ia-models --json        # lista cruda para scripts
 |---|---|---|
 | `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (y una variante `-nothink`) | chat, resúmenes, código |
 | `vision` | Qwen2.5-VL 3 B | la tarea involucra una imagen |
-| `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (y una variante `-ngram`), 3 B activos | trabajo de agente, prompts largos, edición de código |
-| `imagen` | SD 3.5 Medium | quieres una imagen |
+| `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (y una variante `-ngram`), Qwen3.5 9B, Gemma 4 26B-A4B, 3 B activos | trabajo de agente, prompts largos, edición de código, visión |
+| `imagen` | SD 3.5 Medium (id `sd35`, alias `imagen`) | quieres una imagen |
 | `audio` | whisper medium | transcripción — servicio aparte, listado solo si está instalado |
 
-Las categorías salen del endpoint mismo (`GET /v1/models`), así que la lista
+Qwen3.5 9B y Gemma 4 26B-A4B también leen imágenes con sus proyectores
+`mmproj`; figuran en `multitarea`. Las categorías salen del endpoint mismo
+(`GET /v1/models`), así que la lista
 siempre dice la verdad: un `*` marca el modelo cargado en este momento, y nada
 de la tabla puede desincronizarse de lo que el router corre de verdad. Los
 trade-offs modelo por modelo están en [MODELS.md](docs/MODELS.md).
@@ -213,14 +233,17 @@ setup.sh               Instalador de una sola ejecución
 ## Créditos y licencia
 
 - **[Strata](https://github.com/Niko1221/Strata)** — MIT, de su autor. La
-  inspiración para el alcance y el empaquetado de este proyecto. No es un fork;
-  aquí no hay código fuente de Strata.
-- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — el motor de
-  inferencia de texto y visión.
+  inspiración para el alcance y el empaquetado de este proyecto, y desde
+  diciembre de 2026 el motor del MoE de 35B a través del port comunitario de
+  gfx803 (créditos en [NOTICE](NOTICE)). No es un fork; aquí no hay código
+  fuente de Strata.
+- **[llama.cpp](https://github.com/ggml-org/llama.cpp)** — motor de inferencia
+  de los modelos de texto/visión más chicos (1.5 B–9 B).
 - **[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp)** —
   el motor de imágenes.
-- **[Qwen](https://qwen.ai/)**, **Ornith**, **ISTA-DASLab** — las familias de
-  modelos usadas acá; cada una con su propia licencia.
+- **[Qwen](https://qwen.ai/)**, **Google DeepMind (Gemma 4)**, **Ornith**,
+  **ISTA-DASLab** — las familias de modelos usadas acá; cada una con su propia
+  licencia.
 
 Este repositorio tiene licencia MIT. Los pesos de los modelos **no** están
 incluidos y conservan sus propias licencias.
