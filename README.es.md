@@ -13,19 +13,20 @@
 una AMD Radeon RX 580 2048SP (8 GB de VRAM) con 32 GB de RAM.** Sin nube, sin
 facturas de API. Catálogo de producción: `qwen4-35b-a3b` (35B MoE, contexto de
 96K, visión, MTP nativo) sobre **Strata** a través del port comunitario de
-gfx803; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` sobre
-**llama.cpp/Vulkan**; `qwen3-embedding-0.6b` para embeddings; y SD 3.5 Medium
-para imágenes. Sirve como motor de inferencia para OpenCode, Hermes Agent y Pi.
+gfx803; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` sobre **llama.cpp**
+(el 9B de GPU vía Vulkan); `qwen3-embedding-0.6b` para embeddings; y SD 3.5
+Medium para imágenes. Sirve como motor de inferencia para OpenCode, Hermes
+Agent y Pi.
 
 **Lo que estás viendo:** una escena de demostración renderizada y codificada en la RX 580. Muestra el equipo haciendo trabajo real de principio a fin, no la salida de un modelo por sí sola.
 
 <p align="center"><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4"><img src="docs/media/hero-scene-preview.webp" width="720" alt="FLOATING ISLAND MIRAGE: diorama voxel con una isla flotante, un sombrero de paja gigante, palmeras y un velero, con la cámara orbitando"></a><br>
-<sub><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4">FLOATING ISLAND MIRAGE (29 s)</a> — 870 frames renderizados y codificados en la máquina local, título generado por el qwen2.5-7b local</sub></p>
+<sub><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero-scene-720.mp4">FLOATING ISLAND MIRAGE (29 s)</a> — 870 frames renderizados y codificados en la máquina local, título generado por el qwen2.5-7b local (stack v0.2.0)</sub></p>
 
-**Segundo clip:** un comando lista todos los modelos que sirve el router, una petición de chat se responde en 6,1 s y arranca una generación de imagen con SD 3.5. Todo corre en la RX 580; nada sale de la máquina.
+**Segundo clip:** lo que sirve hoy el gateway de producción — `qwen4-35b-a3b` en el port Strata gfx803, `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` en llama.cpp, `qwen3-embedding-0.6b` y SD 3.5 Medium para imágenes — con los números de diciembre medidos en la RX 580. Todo corre en la máquina; nada sale de ella.
 
-<p align="center"><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero.mp4"><img src="docs/media/hero-preview.webp" width="720" alt="El stack listando sus modelos por categoría, respondiendo un chat en 6,1 s y arrancando una generación con SD 3.5"></a><br>
-<sub><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero.mp4">video completo (29 s)</a> — una corrida real: 57 s de reloj, reproducido a 2×</sub></p>
+<p align="center"><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero.mp4"><img src="docs/media/hero-preview.webp" width="720" alt="El catálogo actual del gateway en :8096: qwen4-35b-a3b en el port Strata gfx803, ornith-9b, ornith-9b-gpu y qwen3.5-4b en llama.cpp, qwen3-embedding-0.6b, los números de benchmarks de diciembre y SD 3.5 Medium para imágenes"></a><br>
+<sub><a href="https://github.com/AvilaCarlosDev/polaris-local-ai/releases/download/v0.2.0/hero.mp4">grabación v0.2.0 (29 s)</a> — la corrida original de la era del router; vista previa regenerada con el catálogo actual del gateway y <a href="docs/BENCHMARKS.md">BENCHMARKS.md</a></sub></p>
 
 > **Inspirado en [Strata](https://github.com/Niko1221/Strata).**
 > Strata demostró que un stack de inferencia local serio se puede empaquetar
@@ -45,14 +46,14 @@ ruta AMD requiere ROCm 7, que dejó atrás la arquitectura Polaris hace años. U
 RX 580 — todavía muy común — queda fuera de su alcance.
 
 A esta pila eso no le importa. Para el 35B usa el **port comunitario de Strata
-a gfx803** (su runtime ROCm propio no necesita ROCm del sistema), y para el
-resto **Vulkan a través del driver RADV de Mesa** — ambos soportan Polaris. Se
-apoya en **32 GB de RAM del sistema** para los expertos y los modelos que no
-caben en 8 GB de VRAM. El catálogo vivo son cinco modelos detrás de un único
-gateway compatible con OpenAI: `qwen4-35b-a3b` (35B MoE, 3 B activos, 96K,
-visión, MTP nativo) sobre Strata; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b`
-sobre llama.cpp/Vulkan; `qwen3-embedding-0.6b` en CPU — más SD 3.5 Medium
-para imágenes.
+a gfx803** (su runtime ROCm propio no necesita ROCm del sistema); el resto
+corre sobre **llama.cpp**, con **Vulkan a través del driver RADV de Mesa** para
+el modelo de GPU — ambos soportan Polaris. Se apoya en **32 GB de RAM del
+sistema** para los expertos y los modelos que no caben en 8 GB de VRAM. El
+catálogo vivo son cinco modelos detrás de un único gateway compatible con
+OpenAI: `qwen4-35b-a3b` (35B MoE, 3 B activos, 96K, visión, MTP nativo) sobre
+Strata; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` sobre llama.cpp;
+`qwen3-embedding-0.6b` en CPU — más SD 3.5 Medium para imágenes.
 
 ## Qué obtienes
 
@@ -216,10 +217,10 @@ curl -s http://<gateway-host>:8096/mode       # grande (por defecto) o chico-gpu
 | Id del modelo | Backend | Contexto | Cuándo usarlo |
 |---|---|---:|---|
 | `qwen4-35b-a3b` | GPU, port Strata gfx803 | 98.304 | caballo de batalla por defecto para OpenCode y Hermes: agentes, código, visión, prompts largos; 20–25 tok/s, 1 slot |
-| `ornith-9b` | CPU, llama.cpp (Vulkan) | 65.536 | trabajo en segundo plano, ~7,5 tok/s |
-| `ornith-9b-gpu` | GPU bajo demanda, llama.cpp (Vulkan) | 65.536 | 9B rápido cuando el 35B está fuera de la GPU, ~29 tok/s |
-| `qwen3.5-4b` | CPU, llama.cpp (Vulkan) | 65.536 | portero, ~13 tok/s |
-| `qwen3-embedding-0.6b` | CPU | 8.192 | `/v1/embeddings`, 1024 dims |
+| `ornith-9b` | CPU, llama.cpp | 65.536 | trabajo en segundo plano, ~7,5 tok/s |
+| `ornith-9b-gpu` | GPU bajo demanda, llama.cpp/Vulkan | 65.536 | 9B rápido cuando el 35B está fuera de la GPU, ~29 tok/s |
+| `qwen3.5-4b` | CPU, llama.cpp | 65.536 | portero, ~13 tok/s |
+| `qwen3-embedding-0.6b` | CPU, llama.cpp | 8.192 | `/v1/embeddings`, 1024 dims |
 
 El gateway intercambia la GPU entre `qwen4-35b-a3b` (`grande`, estado al
 arrancar) y `ornith-9b-gpu` (`chico-gpu`) bajo demanda; la generación de
