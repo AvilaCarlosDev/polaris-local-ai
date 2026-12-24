@@ -48,7 +48,7 @@ def puntuar(pregunta, texto):
         return norm(texto).startswith(norm(pregunta["esperado"])), (texto or "").strip()[:40]
     if tipo == "json":
         try:
-            datos = json.loads(re.sub(r"^```(?:json)?|```$", "", (texto or "").strip(), flags=re.M))
+            datos = json.loads(re.sub(r"^```(?:json)?|```$", "", (texto or "").strip(), flags=re.MULTILINE))
         except Exception:  # noqa: BLE001
             return False, "json invalido"
         ok = True
@@ -64,7 +64,7 @@ def puntuar(pregunta, texto):
                 ok = False
         return ok, {k: datos.get(k) for k in pregunta["esperado"]}
     if tipo == "codigo":
-        codigo = re.sub(r"^```(?:python)?|```$", "", (texto or "").strip(), flags=re.M)
+        codigo = re.sub(r"^```(?:python)?|```$", "", (texto or "").strip(), flags=re.MULTILINE)
         if "def contar_palabras" not in codigo:
             return False, "sin funcion"
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
@@ -82,7 +82,7 @@ def puntuar(pregunta, texto):
         try:
             out = subprocess.run(
                 [sys.executable, "-c", prueba, str(pathlib.Path(ruta).parent), pathlib.Path(ruta).stem],
-                capture_output=True, text=True, timeout=20,
+                capture_output=True, text=True, timeout=20, check=False,
             )
             return out.returncode == 0 and "ok" in out.stdout, (out.stdout or out.stderr).strip()[:80]
         except Exception as e:  # noqa: BLE001
