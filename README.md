@@ -10,8 +10,12 @@
 </p>
 
 **A full local AI stack — text, vision and image generation — on an AMD Radeon
-RX 580 2048SP (8 GB VRAM) with 32 GB of RAM.** No cloud, no API bills. It also
-serves as the inference engine for AI coding/assistant agents (OpenCode, Hermes Agent).
+RX 580 2048SP (8 GB VRAM) with 32 GB of RAM.** No cloud, no API bills. The
+production catalog: `qwen4-35b-a3b` (35B MoE, 96K context, vision, native MTP)
+on **Strata** through the community gfx803 port; `ornith-9b`, `ornith-9b-gpu`
+and `qwen3.5-4b` on **llama.cpp/Vulkan**; `qwen3-embedding-0.6b` for
+embeddings; and SD 3.5 Medium for images. It serves as the inference engine
+for OpenCode, Hermes Agent and Pi.
 
 **What you are watching:** a demo scene rendered and encoded on the RX 580. It shows the box doing real work end to end, not a model output by itself.
 
@@ -39,28 +43,33 @@ Strata targets 12 GB+ cards from the RX 6800 series upward, and its AMD path
 requires ROCm 7, which dropped the Polaris architecture years ago. An RX 580 —
 still a very common card — is out of scope for it.
 
-This stack does not care. It runs over **Vulkan through Mesa's RADV driver**,
-which supports Polaris perfectly, and leans on **32 GB of system RAM** for the
-models that do not fit in 8 GB of VRAM. The result: seven text/vision models
-(nine ids) — up to two 35 B MoE models with 3 B active — and SD 3.5 Medium for
-images, all reachable through a single OpenAI-compatible endpoint.
+This stack does not care. For the 35B it uses the community **Strata gfx803
+port** (its self-contained ROCm runtime needs no system ROCm), and for the
+rest **Vulkan through Mesa's RADV driver** — both support Polaris. It leans on
+**32 GB of system RAM** for experts and models that do not fit in 8 GB of
+VRAM. The live catalog is five models behind one OpenAI-compatible gateway:
+`qwen4-35b-a3b` (35B MoE, 3B active, 96K, vision, native MTP) on Strata;
+`ornith-9b`, `ornith-9b-gpu` and `qwen3.5-4b` on llama.cpp/Vulkan;
+`qwen3-embedding-0.6b` on CPU — plus SD 3.5 Medium for images.
 
 ## What you get
 
 | | |
 |---|---|
-| **Text** | 7 text/vision models (9 ids): Qwen2.5 Coder 1.5 B, Qwen2.5-VL 3 B, Ornith 1.5 9 B, Qwen3.5 9 B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B and Ornith 1.5 35B-A3B, swapped on demand |
-| **Vision** | Qwen2.5-VL 3 B, Qwen3.5 9 B and Gemma 4 with their mmproj projectors |
+| **Text** | `qwen4-35b-a3b` on Strata: 35B MoE (3B active), 98,304-token window, MTP, 20–25 tok/s; `ornith-9b` (CPU) and `ornith-9b-gpu` (GPU on demand) on llama.cpp; `qwen3.5-4b` gatekeeper on CPU |
+| **Vision** | `qwen4-35b-a3b` with the Strata BF16 mmproj on the elastic CPU tower (invoice read in 12.8 s direct, 15.4 s through the gateway) |
+| **Embeddings** | `qwen3-embedding-0.6b` (`/v1/embeddings`, 1024 dims) |
 | **Images** | SD 3.5 Medium through stable-diffusion.cpp, loaded on demand and released before text resumes |
-| **API** | One OpenAI-compatible endpoint, one API key, 9 text/vision ids + image generation |
-| **Selector** | `ia-models` lists every id the router serves, grouped by category |
-| **Agent** | Backend engine for OpenCode and Hermes Agent, scored on a hidden-grader task matrix |
+| **API** | One `ia-gateway` on :8096, one API key, OpenAI-compatible `/v1`; on-demand GPU swap (`grande` ↔ `chico-gpu`) |
+| **Selector** | `GET /v1/models` returns the live catalog; `GET /mode` and `POST /swap/...` control the resident GPU model |
+| **Agent** | Backend engine for OpenCode, Hermes Agent and Pi, scored on a hidden-grader task matrix |
 | **Footprint** | Runs in a Debian LXC on a Proxmox host, or on bare metal |
 
 Measured numbers, the install steps, the model guide and everything that broke
 along the way are in [`docs/`](docs/):
 
 - [EXPECTATIONS.md](docs/EXPECTATIONS.md) — **start here**: what to expect and how to use it correctly
+- [GATEWAY.md](docs/GATEWAY.md) — **production gateway (:8096)**: live model catalog, GPU switching and client setup
 - [HARDWARE.md](docs/HARDWARE.md) — what runs on this card and what cannot
 - [BENCHMARKS.md](docs/BENCHMARKS.md) — tokens/second, cold vs warm, agent latency — measured
 - [RELEASE-COMPARISON.md](docs/RELEASE-COMPARISON.md) — controlled release comparison and image→text validation
@@ -73,12 +82,13 @@ along the way are in [`docs/`](docs/):
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — the bugs we hit
 
 > **December 2026 — the 35B engine is Strata.** Through the community gfx803
-> port, the large model now runs on Strata v0.2.30 instead of llama.cpp:
+> port, the large model now runs on Strata v0.2.30 instead of llama.cpp/Vulkan:
 > prefill 7,938 tokens **105 → 177 tok/s**, decode **17.9 → 26.9 tok/s**, and a
 > 16 K-token agent turn starts in **0.84 s** instead of re-prefilling. Same
-> router id, same clients. The 9B, the 4B Portero and the embeddings stay on
-> llama.cpp. Numbers, config and the traps that cost real time are in
-> [STRATA.md](docs/STRATA.md).
+> `qwen4-35b-a3b` id, same clients; the port ships its own ROCm gfx803 runtime,
+> so the 35B path no longer goes through Vulkan. The 9B, the 4B Portero and
+> the embeddings stay on llama.cpp/Vulkan. Numbers, config and the traps that
+> cost real time are in [STRATA.md](docs/STRATA.md).
 
 ## Latest results
 
@@ -176,6 +186,10 @@ off at boot; the router starts them when an image is requested. It refuses to
 proceed if your hardware cannot run the stack — see
 [HARDWARE.md](docs/HARDWARE.md) for the exact requirements.
 
+On the reference LXC the same stack is fronted by `ia-gateway` on :8096 with
+the catalog above — see [GATEWAY.md](docs/GATEWAY.md). The standalone router
+started by `setup.sh` listens on :8090.
+
 Then:
 
 ```bash
@@ -189,28 +203,28 @@ curl http://127.0.0.1:8090/v1/chat/completions \
 
 ## Picking a model
 
-Ask the router what it serves instead of guessing from the docs:
+Ask the gateway what it serves and which GPU mode is active:
 
 ```bash
-ia-models               # every id, grouped by category
-ia-models -c vision     # one category only
-ia-models --json        # raw list for scripts
+curl -s http://<gateway-host>:8096/v1/models
+curl -s http://<gateway-host>:8096/mode       # grande (default) or chico-gpu
 ```
 
-| Category | Ids | Reach for it when |
-|---|---|---|
-| `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (and a `-nothink` variant) | chat, summaries, code |
-| `vision` | Qwen2.5-VL 3 B | the job involves an image |
-| `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (and an `-ngram` variant), Qwen3.5 9B, Gemma 4 26B-A4B, 3 B active | agent work, long prompts, code edits, vision |
-| `imagen` | SD 3.5 Medium (id `sd35`, alias `imagen`) | you want a picture |
-| `audio` | whisper medium | transcription — its own service, listed only when installed |
+| Model id | Backend | Context | Use it for |
+|---|---|---:|---|
+| `qwen4-35b-a3b` | GPU, Strata gfx803 port | 98,304 | default workhorse for OpenCode and Hermes: agents, code, vision, long prompts; 20–25 tok/s, 1 slot |
+| `ornith-9b` | CPU, llama.cpp (Vulkan) | 65,536 | background work, ~7.5 tok/s |
+| `ornith-9b-gpu` | GPU on demand, llama.cpp (Vulkan) | 65,536 | fast 9B when the 35B is swapped out, ~29 tok/s |
+| `qwen3.5-4b` | CPU, llama.cpp (Vulkan) | 65,536 | gatekeeper, ~13 tok/s |
+| `qwen3-embedding-0.6b` | CPU | 8,192 | `/v1/embeddings`, 1024 dims |
 
-Qwen3.5 9B and Gemma 4 26B-A4B also read images through their `mmproj`
-projectors; they are listed under `multitarea`. The categories come from the
-endpoint itself (`GET /v1/models`), so the list
-stays truthful: an `*` marks the model loaded right now, and nothing in the
-table can drift away from what the router actually runs. Model-by-model
-trade-offs are in [MODELS.md](docs/MODELS.md).
+The gateway swaps the GPU between `qwen4-35b-a3b` (`grande`, boot default) and
+`ornith-9b-gpu` (`chico-gpu`) on demand; image generation (SD 3.5 Medium,
+:8086) is a separate service and not part of the chat catalog. The standalone
+`router.py` catalog (Qwen2.5 Coder 1.5 B, Qwen2.5-VL 3 B, Ornith 1.5 9 B,
+Qwen3.5 9 B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B, Ornith 1.5 35B-A3B) remains
+documented in [MODELS.md](docs/MODELS.md) for single-machine installs.
+Gateway setup, switching and client config: [GATEWAY.md](docs/GATEWAY.md).
 
 ## Repository layout
 

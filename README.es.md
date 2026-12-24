@@ -11,7 +11,11 @@
 
 **Una pila de IA completa y local — texto, visión y generación de imágenes — en
 una AMD Radeon RX 580 2048SP (8 GB de VRAM) con 32 GB de RAM.** Sin nube, sin
-facturas de API. También sirve como motor de inferencia para agentes de programación y asistentes de IA (OpenCode, Hermes Agent).
+facturas de API. Catálogo de producción: `qwen4-35b-a3b` (35B MoE, contexto de
+96K, visión, MTP nativo) sobre **Strata** a través del port comunitario de
+gfx803; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b` sobre
+**llama.cpp/Vulkan**; `qwen3-embedding-0.6b` para embeddings; y SD 3.5 Medium
+para imágenes. Sirve como motor de inferencia para OpenCode, Hermes Agent y Pi.
 
 **Lo que estás viendo:** una escena de demostración renderizada y codificada en la RX 580. Muestra el equipo haciendo trabajo real de principio a fin, no la salida de un modelo por sí sola.
 
@@ -40,29 +44,34 @@ Strata apunta a tarjetas de 12 GB o más, de la serie RX 6800 en adelante, y su
 ruta AMD requiere ROCm 7, que dejó atrás la arquitectura Polaris hace años. Una
 RX 580 — todavía muy común — queda fuera de su alcance.
 
-A esta pila eso no le importa. Corre sobre **Vulkan a través del driver RADV de
-Mesa**, que soporta Polaris perfectamente, y se apoya en **32 GB de RAM del
-sistema** para los modelos que no caben en 8 GB de VRAM. El resultado: siete
-modelos de texto/visión (nueve ids) —hasta dos MoE de 35 B con 3 B activos— y
-SD 3.5 Medium para imágenes, todos accesibles a través de un único endpoint
-compatible con OpenAI.
+A esta pila eso no le importa. Para el 35B usa el **port comunitario de Strata
+a gfx803** (su runtime ROCm propio no necesita ROCm del sistema), y para el
+resto **Vulkan a través del driver RADV de Mesa** — ambos soportan Polaris. Se
+apoya en **32 GB de RAM del sistema** para los expertos y los modelos que no
+caben en 8 GB de VRAM. El catálogo vivo son cinco modelos detrás de un único
+gateway compatible con OpenAI: `qwen4-35b-a3b` (35B MoE, 3 B activos, 96K,
+visión, MTP nativo) sobre Strata; `ornith-9b`, `ornith-9b-gpu` y `qwen3.5-4b`
+sobre llama.cpp/Vulkan; `qwen3-embedding-0.6b` en CPU — más SD 3.5 Medium
+para imágenes.
 
 ## Qué obtienes
 
 | | |
 |---|---|
-| **Texto** | 7 modelos de texto/visión (9 ids): Qwen2.5 Coder 1.5 B, Qwen2.5-VL 3 B, Ornith 1.5 9 B, Qwen3.5 9 B, Gemma 4 26B-A4B, Qwen3.6-35B-A3B y Ornith 1.5 35B-A3B, intercambiados bajo demanda |
-| **Visión** | Qwen2.5-VL 3 B, Qwen3.5 9 B y Gemma 4 con sus proyectores mmproj |
+| **Texto** | `qwen4-35b-a3b` en Strata: 35B MoE (3 B activos), ventana de 98.304 tokens, MTP, 20–25 tok/s; `ornith-9b` (CPU) y `ornith-9b-gpu` (GPU bajo demanda) en llama.cpp; `qwen3.5-4b` portero en CPU |
+| **Visión** | `qwen4-35b-a3b` con el mmproj BF16 de Strata en la torre elástica de CPU (factura leída en 12,8 s directo, 15,4 s a través del gateway) |
+| **Embeddings** | `qwen3-embedding-0.6b` (`/v1/embeddings`, 1024 dims) |
 | **Imágenes** | SD 3.5 Medium a través de stable-diffusion.cpp, cargada bajo demanda y liberada antes de volver al texto |
-| **API** | Un endpoint compatible con OpenAI, una API key, 9 ids de texto/visión + generación de imágenes |
-| **Selector** | `ia-models` lista todos los ids que sirve el router, agrupados por categoría |
-| **Agente** | Motor backend de OpenCode y Hermes Agent, evaluado con una matriz de tareas y correctores ocultos |
+| **API** | Un `ia-gateway` en :8096, una API key, `/v1` compatible con OpenAI; intercambio de GPU bajo demanda (`grande` ↔ `chico-gpu`) |
+| **Selector** | `GET /v1/models` devuelve el catálogo vivo; `GET /mode` y `POST /swap/...` controlan el modelo residente en la GPU |
+| **Agente** | Motor backend de OpenCode, Hermes Agent y Pi, evaluado con una matriz de tareas y correctores ocultos |
 | **Huella** | Corre en un LXC de Debian sobre un host Proxmox, o en bare metal |
 
 Los números medidos, los pasos de instalación, la guía de modelos y todo lo que
 se rompió en el camino están en [`docs/`](docs/):
 
 - [EXPECTATIONS.md](docs/EXPECTATIONS.md) — **empieza por aquí**: qué esperar y cómo usarlo bien
+- [GATEWAY.md](docs/GATEWAY.md) — **gateway de producción (:8096)**: catálogo vivo, intercambio de GPU y configuración de clientes
 - [HARDWARE.md](docs/HARDWARE.md) — qué corre en esta tarjeta y qué no
 - [BENCHMARKS.md](docs/BENCHMARKS.md) — tokens/segundo, cold vs warm, latencia de agente — medido
 - [RELEASE-COMPARISON.md](docs/RELEASE-COMPARISON.md) — comparativa controlada y validación imagen→texto
@@ -75,12 +84,14 @@ se rompió en el camino están en [`docs/`](docs/):
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — los bugs que encontramos
 
 > **Diciembre 2026 — el motor del 35B es Strata.** A través del port comunitario
-> de gfx803, el modelo grande corre en Strata v0.2.30 en lugar de llama.cpp:
-> prefill de 7.938 tokens **105 → 177 tok/s**, decode **17,9 → 26,9 tok/s**, y un
-> turno de agente con 16 K de contexto arranca en **0,84 s** en vez de
-> re-procesar el prompt. Mismo id en el router, mismos clientes. El 9B, el
-> Portero de 4B y los embeddings siguen en llama.cpp. Números, configuración y
-> las trampas que costaron tiempo real están en [STRATA.md](docs/STRATA.md).
+> de gfx803, el modelo grande corre en Strata v0.2.30 en lugar de
+> llama.cpp/Vulkan: prefill de 7.938 tokens **105 → 177 tok/s**, decode
+> **17,9 → 26,9 tok/s**, y un turno de agente con 16 K de contexto arranca en
+> **0,84 s** en vez de re-procesar el prompt. Mismo id `qwen4-35b-a3b`, mismos
+> clientes; el port trae su propio runtime ROCm gfx803, así que el 35B ya no
+> pasa por Vulkan. El 9B, el Portero de 4B y los embeddings siguen en
+> llama.cpp/Vulkan. Números, configuración y las trampas que costaron tiempo
+> real están en [STRATA.md](docs/STRATA.md).
 
 ## Últimos resultados
 
@@ -178,6 +189,10 @@ imagen quedan apagados al arrancar; el router los inicia cuando se pide una imag
 continuar si tu hardware no puede correr el stack — ver
 [HARDWARE.md](docs/HARDWARE.md) para los requisitos exactos.
 
+En el LXC de referencia la misma pila está delante de `ia-gateway` en :8096
+con el catálogo de arriba — ver [GATEWAY.md](docs/GATEWAY.md). El router
+independiente que arranca `setup.sh` escucha en :8090.
+
 Después:
 
 ```bash
@@ -191,28 +206,29 @@ curl http://127.0.0.1:8090/v1/chat/completions \
 
 ## Elegir un modelo
 
-Preguntale al router qué sirve en lugar de adivinarlo de la documentación:
+Preguntale al gateway qué sirve y qué modo de GPU está activo:
 
 ```bash
-ia-models               # todos los ids, agrupados por categoría
-ia-models -c vision     # una sola categoría
-ia-models --json        # lista cruda para scripts
+curl -s http://<gateway-host>:8096/v1/models
+curl -s http://<gateway-host>:8096/mode       # grande (por defecto) o chico-gpu
 ```
 
-| Categoría | Ids | Cuándo usarla |
-|---|---|---|
-| `texto` | Qwen2.5 Coder 1.5 B, Ornith 1.5 9 B (y una variante `-nothink`) | chat, resúmenes, código |
-| `vision` | Qwen2.5-VL 3 B | la tarea involucra una imagen |
-| `multitarea` | Ornith 1.5 35B-A3B, Qwen3.6-35B-A3B (y una variante `-ngram`), Qwen3.5 9B, Gemma 4 26B-A4B, 3 B activos | trabajo de agente, prompts largos, edición de código, visión |
-| `imagen` | SD 3.5 Medium (id `sd35`, alias `imagen`) | quieres una imagen |
-| `audio` | whisper medium | transcripción — servicio aparte, listado solo si está instalado |
+| Id del modelo | Backend | Contexto | Cuándo usarlo |
+|---|---|---:|---|
+| `qwen4-35b-a3b` | GPU, port Strata gfx803 | 98.304 | caballo de batalla por defecto para OpenCode y Hermes: agentes, código, visión, prompts largos; 20–25 tok/s, 1 slot |
+| `ornith-9b` | CPU, llama.cpp (Vulkan) | 65.536 | trabajo en segundo plano, ~7,5 tok/s |
+| `ornith-9b-gpu` | GPU bajo demanda, llama.cpp (Vulkan) | 65.536 | 9B rápido cuando el 35B está fuera de la GPU, ~29 tok/s |
+| `qwen3.5-4b` | CPU, llama.cpp (Vulkan) | 65.536 | portero, ~13 tok/s |
+| `qwen3-embedding-0.6b` | CPU | 8.192 | `/v1/embeddings`, 1024 dims |
 
-Qwen3.5 9B y Gemma 4 26B-A4B también leen imágenes con sus proyectores
-`mmproj`; figuran en `multitarea`. Las categorías salen del endpoint mismo
-(`GET /v1/models`), así que la lista
-siempre dice la verdad: un `*` marca el modelo cargado en este momento, y nada
-de la tabla puede desincronizarse de lo que el router corre de verdad. Los
-trade-offs modelo por modelo están en [MODELS.md](docs/MODELS.md).
+El gateway intercambia la GPU entre `qwen4-35b-a3b` (`grande`, estado al
+arrancar) y `ornith-9b-gpu` (`chico-gpu`) bajo demanda; la generación de
+imágenes (SD 3.5 Medium, :8086) es un servicio aparte y no está en el catálogo
+de chat. El catálogo del `router.py` independiente (Qwen2.5 Coder 1.5 B,
+Qwen2.5-VL 3 B, Ornith 1.5 9 B, Qwen3.5 9 B, Gemma 4 26B-A4B,
+Qwen3.6-35B-A3B, Ornith 1.5 35B-A3B) sigue documentado en
+[MODELS.md](docs/MODELS.md) para instalaciones de una sola máquina.
+Configuración del gateway, intercambio y clientes: [GATEWAY.md](docs/GATEWAY.md).
 
 ## Estructura del repositorio
 

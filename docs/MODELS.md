@@ -1,7 +1,14 @@
 # Models
 
-Seven text/vision models (nine ids) and one image model (SD 3.5), all behind one endpoint. The
-router picks whichever `model` id you send and swaps the engine if needed.
+Two catalogs live in this repository:
+
+- **Production (reference LXC):** the `ia-gateway` catalog in
+  [GATEWAY.md](GATEWAY.md) — `qwen4-35b-a3b` (35B MoE, 96K, vision on Strata
+  gfx803), `ornith-9b`, `ornith-9b-gpu`, `qwen3.5-4b` and
+  `qwen3-embedding-0.6b`.
+- **Standalone `router.py` install (`setup.sh`):** seven text/vision models
+  (nine ids) and one image model (SD 3.5), documented below. The router picks
+  whichever `model` id you send and swaps the engine if needed.
 
 ## Categories
 
