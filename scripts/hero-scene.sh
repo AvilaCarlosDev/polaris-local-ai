@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Render the FLOATING ISLAND MIRAGE voxel hero (frames + MP4) on this machine.
+# Render the STRAW HAT VOYAGE voxel hero (frames + MP4) on this machine.
 # Everything runs locally: no cloud, no API. Needs python3 with Pillow and ffmpeg.
 #
 #   scripts/hero-scene.sh [outdir]     # default /opt/ia/hero

@@ -1,46 +1,71 @@
 #!/usr/bin/env python3
-"""FLOATING ISLAND MIRAGE — animated voxel hero scene for polaris-local-ai.
+"""STRAW HAT VOYAGE — animated voxel hero scene for polaris-local-ai.
 
-Isometric voxel diorama with an original design: a floating island with a
-beach, a giant straw hat, palms and a small sailboat, orbited by the camera.
-Runs 100% local: Pillow only, no network, no model.
+Isometric voxel diorama with an original design: a pirate ship with a lion
+figurehead and a straw-hat emblem on the main sail, a tiny grass deck with
+crew, and an Asian-style castle island with cherry blossom on the horizon,
+orbited by the camera. Runs 100% local: Pillow only, no network, no model.
 
     python3 scripts/hero-scene.py out.png [frame]
     python3 scripts/hero-scene.py --range 0 869 --outdir frames/
     scripts/hero-scene.sh                 # render + encode the 29 s video
 """
 import math
-import random
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1600, 900
-SCALE = 25.0
-CX, CY = W * 0.57, H * 0.58
+SCALE = 16.0
+CX, CY = 900.0, 540.0
 COS30, SIN30 = 0.8660254, 0.5
 FPS = 30
 FRAMES = 870  # 29 s
 
+# sea
+WATER = (54, 154, 220)
+WATER_D = (38, 128, 196)
+WATER_L = (86, 182, 232)
+FOAM = (176, 228, 250)
+# land
 GRASS = (94, 176, 78)
 GRASS_D = (76, 150, 62)
 SAND = (240, 224, 160)
 DIRT = (140, 104, 74)
 STONE = (116, 96, 86)
-WATER = (54, 154, 220)
-WATER_D = (38, 128, 196)
-FOAM = (168, 222, 246)
-HAT_Y = (246, 198, 69)
-HAT_Y_D = (214, 168, 48)
-BAND = (214, 68, 58)
-TRUNK = (128, 92, 62)
-LEAF = (52, 138, 74)
-WOOD = (156, 108, 70)
-SAIL = (245, 245, 240)
+# ship
+WOOD_D = (92, 62, 40)
+WOOD = (146, 98, 60)
+WOOD_L = (188, 140, 88)
+DECK = (206, 164, 108)
+DECK_D = (176, 132, 82)
+RED = (200, 54, 48)
+RED_D = (152, 36, 40)
+GOLD = (246, 198, 69)
+GOLD_D = (214, 168, 48)
+MANE = (232, 132, 40)
+MANE_D = (196, 100, 30)
+CREAM = (250, 244, 224)
+BLACK = (34, 38, 48)
+WHITE = (246, 246, 242)
+SKIN = (240, 202, 166)
+SAIL = (246, 244, 236)
+SAIL_D = (228, 224, 212)
+BLUE = (64, 124, 200)
+GREEN = (86, 164, 82)
+GREEN_D = (64, 136, 64)
+PINK = (246, 174, 198)
+PINK_D = (226, 132, 166)
+ROOF = (44, 84, 92)
+ROOF_L = (72, 124, 128)
+WALL = (244, 238, 224)
+GLASS = (150, 210, 240)
 GULL = (58, 66, 78)
 
 VOXELS = {}
 SEA_TOP = set()
+SEA_R = 28.0
+ISLAND = (-16, 11)
 
 
 def rot(x, y, th):
@@ -67,91 +92,272 @@ def put(x, y, z, color):
     VOXELS[(x, y, z)] = color
 
 
-def build_island(rng):
-    for x in range(-24, 25):
-        for y in range(-24, 25):
-            cx, cy = x + 0.5, y + 0.5
-            ang = math.atan2(cy, cx)
-            d = math.hypot(cx, cy)
-            wobble = 0.9 * math.sin(3 * ang + 1.2) + 0.5 * math.sin(7 * ang)
-            if d <= 11.5 + wobble:
-                if d > 9.4 + wobble:
-                    put(x, y, 0, SAND)
-                else:
-                    put(x, y, 0, GRASS if rng.random() > 0.35 else GRASS_D)
-                depth_layers = 3 if d < 10 else 2
-                for k in range(1, depth_layers + 1):
-                    put(x, y, -k, DIRT if k < 3 else STONE)
-            elif d <= 18.5 + wobble:
+def build_sea():
+    r = SEA_R
+    ir = int(r) + 1
+    for x in range(-ir, ir + 1):
+        for y in range(-ir, ir + 1):
+            d = math.hypot(x + 0.5, y + 0.5)
+            if d <= r:
                 put(x, y, -1, WATER)
                 SEA_TOP.add((x, y, -1))
-                put(x, y, -2, shade(WATER_D, 0.7))
+                if d > r - 2.4:
+                    put(x, y, -2, shade(WATER_D, 0.7))
 
 
-def build_hat():
-    for x in range(-7, 8):
-        for y in range(-7, 8):
+def build_castle_island(cx, cy):
+    r = 4.8
+    for x in range(-6, 7):
+        for y in range(-6, 7):
             d = math.hypot(x + 0.5, y + 0.5)
-            if d <= 7.2:
-                put(x, y, 1, HAT_Y if (x + y) % 2 == 0 else HAT_Y_D)
-    for x in range(-4, 5):
-        for y in range(-4, 5):
-            d = math.hypot(x + 0.5, y + 0.5)
-            if d <= 4.2:
-                for z in (2, 3):
-                    put(x, y, z, BAND if d > 3.0 else HAT_Y)
-                for z in (4, 5, 6):
-                    put(x, y, z, HAT_Y if (x + y) % 2 == 0 else HAT_Y_D)
+            if d <= r:
+                if d > 3.6:
+                    put(cx + x, cy + y, 0, SAND)
+                else:
+                    put(cx + x, cy + y, 0, GRASS if (x + y) % 2 else GRASS_D)
+                for k in (1, 2):
+                    put(cx + x, cy + y, -k, DIRT if k == 1 else STONE)
+
+    # cherry blossom tree on the left of the castle
+    tx, ty = cx - 3, cy - 2
+    for z in range(1, 4):
+        put(tx, ty, z, WOOD_D)
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            if abs(dx) + abs(dy) <= 3:
+                put(tx + dx, ty + dy, 4, PINK if (dx + dy) % 2 else PINK_D)
+                if abs(dx) + abs(dy) <= 2:
+                    put(tx + dx, ty + dy, 5, PINK if (dx + dy) % 2 else PINK_D)
+    put(tx, ty, 6, PINK)
+
+    # Asian-style castle: stone plinth, white walls, red beams, two teal roofs
+    px, py = cx + 1, cy + 1
+    for dx in range(-3, 4):
+        for dy in range(-3, 4):
+            put(px + dx, py + dy, 1, STONE if (dx + dy) % 2 else shade(STONE, 0.88))
+    for z in (2, 3, 4):
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if abs(dx) == 2 or abs(dy) == 2:
+                    corner = abs(dx) == 2 and abs(dy) == 2
+                    if corner or (dx == 0 and abs(dy) == 2) or (dy == 0 and abs(dx) == 2):
+                        c = RED_D if z != 3 else RED
+                    elif z == 4:
+                        c = RED_D
+                    else:
+                        c = WALL if (dx + dy) % 2 else shade(WALL, 0.92)
+                    if z == 3 and ((abs(dx) == 2 and dy in (-1, 1)) or
+                                   (abs(dy) == 2 and dx in (-1, 1))):
+                        c = GLASS
+                    put(px + dx, py + dy, z, c)
+    # tier-1 roof with upturned corners
+    for dx in range(-3, 4):
+        for dy in range(-3, 4):
+            if abs(dx) + abs(dy) <= 6:
+                put(px + dx, py + dy, 5, ROOF if (dx + dy) % 2 else ROOF_L)
+    for dx, dy in ((-3, -3), (-3, 3), (3, -3), (3, 3)):
+        put(px + dx, py + dy, 5, ROOF_L)
+        put(px + dx, py + dy, 6, ROOF_L)
+    # tier-2 walls
+    for z in (6, 7):
+        for dx in range(-1, 2):
+            for dy in range(-1, 2):
+                if abs(dx) == 1 or abs(dy) == 1:
+                    put(px + dx, py + dy, z, RED_D if z == 7 else WALL)
+    # tier-2 roof + gold spire
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            put(px + dx, py + dy, 8, ROOF if (dx + dy) % 2 else ROOF_L)
+    for dx, dy in ((-2, -2), (-2, 2), (2, -2), (2, 2)):
+        put(px + dx, py + dy, 8, ROOF_L)
+        put(px + dx, py + dy, 9, ROOF_L)
+    put(px, py, 9, GOLD)
+    put(px, py, 10, GOLD_D)
+    put(px, py, 11, GOLD)
 
 
-def build_palm(px, py, frame):
-    sway = int(round(math.sin(frame * 0.05) * 1.0))
-    for z in range(1, 6):
-        put(px, py, z, TRUNK)
-    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1),
-                   (2, 0), (-2, 0), (0, 2), (0, -2)):
-        put(px + dx + sway, py + dy, 6, LEAF)
-    for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-        put(px + dx + sway, py + dy, 5, shade(LEAF, 0.85))
+def hull_hw(x):
+    if x <= -11:
+        return 2
+    if x <= -9:
+        return 3
+    if x <= -6:
+        return 4
+    if x <= 6:
+        return 5
+    if x <= 8:
+        return 4
+    if x <= 10:
+        return 3
+    if x <= 12:
+        return 2
+    return 0
+
+
+SAIL_ART = (
+    "WWWWWWWWWWWWW",
+    "WWWWYYYYYWWWW",
+    "WWWYYYYYYYWWW",
+    "WWYYYYYYYYYWW",
+    "WWYYYYYYYYYWW",
+    "WWRRRRRRRRRWW",
+    "YYYYYYYYYYYYY",
+    "yYYYYYYYYYYYy",
+    "WWWWWWWWWWWWW",
+    "WWWWWWWWWWWWW",
+    "WWWWWWWWWWWWW",
+)
 
 
 def build_ship(frame):
-    px = 14 + 2.4 * math.sin(frame * 0.014)
-    py = 9 + 1.8 * math.cos(frame * 0.011)
-    bob = 0.5 * math.sin(frame * 0.11)
-    for x in range(-3, 4):
-        for y in range(-1, 2):
-            if abs(x) == 3 and abs(y) == 1:
+    bob = 0.42 * math.sin(frame * 0.12)
+
+    def sp(x, y, z, c):
+        put(x, y, z + bob, c)
+
+    # hull shell + deck
+    for x in range(-12, 13):
+        hw = hull_hw(x)
+        if hw <= 0:
+            continue
+        for y in range(-hw, hw + 1):
+            edge = abs(y) == hw or x == -12 or x == 12
+            sp(x, y, 0, WOOD_D)
+            sp(x, y, 1, WOOD_D)
+            sp(x, y, 2, WOOD)
+            if edge:
+                sp(x, y, 3, RED_D if (x + y) % 3 else RED)
+            else:
+                sp(x, y, 3, WOOD_L)
+            if x > -6 or abs(y) < hw:
+                sp(x, y, 4, DECK if (x + y) % 2 else DECK_D)
+
+    # bow ram
+    for y in range(-1, 2):
+        sp(13, y, 2, GOLD_D)
+        sp(13, y, 3, GOLD)
+
+    # lion figurehead: mane ring + golden head + cream snout
+    for y in range(-3, 4):
+        for z in range(2, 9):
+            d = math.hypot(y, z - 5.2)
+            if 1.6 <= d <= 3.4:
+                sp(13, y, z, MANE if (y + z) % 2 else MANE_D)
+    for y in range(-1, 2):
+        for z in range(4, 7):
+            sp(14, y, z, GOLD if (y + z) % 2 else GOLD_D)
+    for y in range(-1, 2):
+        sp(15, y, 4, CREAM)
+        sp(15, y, 5, GOLD)
+    sp(15, 0, 3, GOLD_D)
+    sp(15, -1, 6, BLACK)
+    sp(15, 1, 6, BLACK)
+    for side in (-1, 1):
+        sp(14, side * 2, 7, GOLD_D)
+
+    # paddle wheels on both sides
+    for side in (-1, 1):
+        wy = side * 6
+        for dx in range(-3, 4):
+            for dz in range(-3, 4):
+                d = math.hypot(dx, dz)
+                if 2.1 <= d <= 3.1:
+                    sp(3 + dx, wy, 2 + dz, RED if (dx + dz) % 2 else WOOD_D)
+                elif d < 1.1:
+                    sp(3 + dx, wy, 2 + dz, WOOD)
+        sp(3, wy, 2, GOLD_D)
+
+    # stern cabin
+    for x in range(-11, -5):
+        for y in range(-3, 4):
+            for z in range(5, 9):
+                if not (x in (-11, -6) or abs(y) == 3):
+                    continue
+                c = WOOD_L
+                if z == 8:
+                    c = RED_D
+                elif z in (6, 7) and abs(y) == 3 and x in (-10, -9, -8, -7):
+                    c = GLASS
+                elif x == -6 and y == 0 and z in (5, 6):
+                    c = WOOD_D
+                sp(x, y, z, c)
+    for x in range(-12, -4):
+        for y in range(-4, 5):
+            sp(x, y, 9, RED if (x + y) % 2 else RED_D)
+    for y in range(-4, 5):
+        sp(-12, y, 10, GOLD_D)
+        sp(-5, y, 10, GOLD_D)
+
+    # lawn deck
+    for x in range(-4, 5):
+        for y in range(-3, 4):
+            if abs(y) <= 2 and not (x == 1 and y == 0):
+                sp(x, y, 5, GREEN if (x + y) % 2 else GREEN_D)
+
+    # main mast + crow's nest
+    for z in range(5, 23):
+        sp(1, 0, z, WOOD_L if z % 4 else WOOD)
+        sp(1, 1, z, WOOD)
+    for x in range(0, 3):
+        for y in range(-1, 3):
+            if x in (0, 2) or y in (-1, 2):
+                sp(x, y, 16, WOOD_D)
+    # yard + sail (plane at x=1, y=-6..6, z=7..17) with straw-hat emblem
+    for y in range(-6, 7):
+        sp(1, y, 18, WOOD_D)
+        sp(1, y, 6, WOOD_D)
+    for r, row in enumerate(SAIL_ART):
+        z = 17 - r
+        for c, ch in enumerate(row):
+            if ch == ".":
                 continue
-            put(px + x, py + y, -1 + bob, WOOD)
-            if abs(x) <= 2:
-                put(px + x, py + y, 0 + bob, shade(WOOD, 1.15))
-    for z in (1, 2, 3):
-        put(px, py, z + bob, TRUNK)
-    for z in (2, 3, 4, 5):
-        for dx in range(1, 4):
-            put(px + dx, py, z + bob, SAIL if (z + dx) % 2 else shade(SAIL, 0.92))
+            color = {"W": SAIL, "Y": GOLD, "y": GOLD_D, "R": RED}[ch]
+            if (c + r) % 7 == 0:
+                color = shade(color, 0.94)
+            sp(1, -6 + c, z, color)
+    # masthead flag
+    for dx in range(-3, 0):
+        sp(1 + dx, 0, 21, BLACK if dx < -1 else RED)
+    sp(1, 0, 23, GOLD)
+
+    # crew on deck (tiny straw-hatted figures)
+    crew = ((-3, 2, RED), (-2, -2, GREEN), (3, 3, BLUE),
+            (4, -2, (236, 130, 40)), (5, 1, RED_D))
+    for cx, cy, shirt in crew:
+        base = 6 if -4 <= cx <= 4 and abs(cy) <= 2 else 5
+        sp(cx, cy, base, (46, 52, 70))
+        sp(cx, cy, base + 1, shirt)
+        sp(cx, cy, base + 2, SKIN)
+        sp(cx, cy, base + 3, GOLD if (cx + cy) % 2 else GOLD_D)
+        sp(cx - 1, cy, base + 3, GOLD_D)
+        sp(cx + 1, cy, base + 3, GOLD_D)
 
 
 def build(frame):
     VOXELS.clear()
     SEA_TOP.clear()
-    build_island(random.Random(7))
-    build_hat()
-    for px, py in ((-8, 7), (8, -6), (6, 8)):
-        build_palm(px, py, frame)
+    build_sea()
+    build_castle_island(*ISLAND)
     build_ship(frame)
 
 
 def water_color(x, y, frame):
-    ph = math.sin(x * 0.7 + y * 0.55 + frame * 0.16)
-    if (x * 31 + y * 17 + frame // 3) % 41 == 0:
+    # wake trailing behind the ship (-x) and bow foam (+x)
+    if -27 <= x <= -11:
+        center = 1.4 * math.sin(x * 0.35 + frame * 0.06)
+        if abs(y - center) < 1.2 + (x + 27) * 0.08 and ((x + frame // 5) % 4 < 2):
+            return FOAM
+    if 12 <= x <= 20 and abs(y) < 2.5:
+        if (x * 13 + y * 7 + frame // 3) % 5 == 0:
+            return FOAM
+    ph = math.sin(x * 0.55 + y * 0.45 + frame * 0.14)
+    if (x * 31 + y * 17 + frame // 3) % 97 == 0:
         return FOAM
-    if ph > 0.55:
-        return WATER
+    if ph > 0.6:
+        return WATER_L
     if ph < -0.35:
-        return shade(WATER_D, 0.85)
-    return WATER_D
+        return shade(WATER_D, 0.88)
+    return WATER if ph > 0 else WATER_D
 
 
 def face_visible(nx, ny, nz, th):
@@ -261,7 +467,7 @@ def draw_panel(draw, nvox, frame, th):
         draw.text((px + 42, y - 3), label, font=_font(14, False), fill=(210, 215, 222))
         y += 26
     y += 8
-    for i, label in enumerate(("1 Isle", "2 Ship", "3 Palms", "4 Hat")):
+    for i, label in enumerate(("1 Ship", "2 Lion", "3 Sail", "4 Isle")):
         bx = px + 18 + (i % 2) * 140
         by = y + (i // 2) * 34
         active = i == (frame // 220) % 4
@@ -269,12 +475,12 @@ def draw_panel(draw, nvox, frame, th):
                                fill=(45, 120, 235) if active else (52, 58, 68))
         draw.text((bx + 12, by + 4), label, font=_font(14, False), fill=(215, 220, 228))
     draw.text((px + 18, py + ph - 34), f"voxels: {nvox}",
-              font=_font(14, False), fill=(170, 178, 188))
-    draw.text((px + 150, py + ph - 34), f"orbit: {int(math.degrees(th)) % 360}°",
-              font=_font(14, False), fill=(170, 178, 188))
-    draw.text((px + 250, py + ph - 34), f"fps: {FPS}",
-              font=_font(14, False), fill=(170, 178, 188))
-    draw.text((W - 470, 30), "FLOATING ISLAND MIRAGE", font=_font(27),
+              font=_font(13, False), fill=(170, 178, 188))
+    draw.text((px + 138, py + ph - 34), f"orbit: {int(math.degrees(th)) % 360}°",
+              font=_font(13, False), fill=(170, 178, 188))
+    draw.text((px + 235, py + ph - 34), f"fps: {FPS}",
+              font=_font(13, False), fill=(170, 178, 188))
+    draw.text((W - 470, 30), "STRAW HAT VOYAGE", font=_font(27),
               fill=(255, 255, 255))
     draw.text((W - 470, 68), "L O C A L   A I   A R T   ·   V O X E L   D I O R A M A",
               font=_font(12, False), fill=(240, 248, 255))
@@ -290,8 +496,8 @@ if __name__ == "__main__":
         lo, hi = int(argv[1]), int(argv[2])
         outdir = argv[argv.index("--outdir") + 1] if "--outdir" in argv else "frames"
         import os
-        os.makedirs(outdir, exist_ok=True)
         import time
+        os.makedirs(outdir, exist_ok=True)
         t0 = time.time()
         for f in range(lo, hi + 1):
             render(f"{outdir}/f{f:04d}.png", f)
